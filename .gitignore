@@ -1,0 +1,41 @@
+# ─── Local-only planning & notes (not tracked in git) ───
+/planning/
+
+# ─── Dependencies ───
+node_modules/
+
+# ─── Build output ───
+dist/
+.astro/
+.output/
+
+# ─── Cloudflare / Wrangler ───
+.wrangler/
+.dev.vars
+.dev.vars.*
+wrangler.toml.local
+
+# ─── Environment & secrets ───
+.env
+.env.*
+!.env.example
+
+# ─── Logs ───
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ─── OS / editor ───
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ─── D1 local dev └──
+*.sqlite
+*.sqlite-journal
+.mf/
