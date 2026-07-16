@@ -1,0 +1,54 @@
+---
+/**
+ * Terms stub. Replace with the firm's actual terms before launch.
+ */
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+---
+
+<Base title="Terms of Use" description="Terms of use for sadat-sarwat.com." noindex>
+  <article class="section">
+    <div class="container narrow-prose">
+      <p class="eyebrow">Legal</p>
+      <h1>Terms of Use</h1>
+      <p class="updated">Last updated: {new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+
+      <p>
+        This is a placeholder. Before launch, replace it with the firm's final terms covering:
+        use of site content, disclaimer of legal advice via this website, intellectual property,
+        and governing law (Bangladesh).
+      </p>
+
+      <h2>No legal advice</h2>
+      <p>
+        Content on this website is for general information only and does not constitute legal
+        advice. Engaging {site.name} as your counsel requires a separate, signed engagement letter.
+      </p>
+
+      <h2>Questions</h2>
+      <p>
+        For any questions about these terms, contact
+        <a href={`mailto:${site.contact.email}`}>{site.contact.email}</a>.
+      </p>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .narrow-prose {
+    max-width: 720px;
+  }
+  .updated {
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    margin-bottom: var(--space-5);
+  }
+  .narrow-prose h2 {
+    font-size: var(--fs-xl);
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-3);
+  }
+  .narrow-prose p {
+    color: var(--text-soft);
+  }
+</style>

@@ -1,0 +1,387 @@
+/* =============================================================================
+   Sadat Sarwat & Associates — Design System / Global Styles
+   Modernized, but keeping the law-firm prestige vibe:
+   navy + gold + ivory, serif display, clean sans body.
+   ========================================================================== */
+
+/* ---------- Design Tokens ---------- */
+:root {
+  /* Brand palette */
+  --navy-900: #081a30;
+  --navy-800: #0e2a4d; /* primary navy */
+  --navy-700: #143a66;
+  --navy-600: #1d4d86;
+  --gold-500: #c5a572; /* primary gold */
+  --gold-400: #d4b884;
+  --gold-100: #f0e6d2;
+
+  /* Neutrals */
+  --ivory: #f7f4ef;
+  --cream: #fbfaf7;
+  --paper: #ffffff;
+  --ink-900: #1a2230;
+  --ink-700: #3a4658;
+  --ink-500: #6b7888;
+  --ink-300: #aeb8c6;
+  --line: #e6e2d8;
+  --line-strong: #d3ccbd;
+
+  /* Semantic */
+  --bg: var(--ivory);
+  --surface: var(--paper);
+  --text: var(--ink-900);
+  --text-soft: var(--ink-700);
+  --text-muted: var(--ink-500);
+  --accent: var(--gold-500);
+
+  /* Typography */
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 1rem;
+  --fs-md: 1.125rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: 2rem;
+  --fs-3xl: 2.5rem;
+  --fs-4xl: clamp(2.5rem, 5vw, 4rem);
+  --fs-5xl: clamp(3rem, 6vw, 5rem);
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --space-10: 8rem;
+
+  /* Layout */
+  --container: 1200px;
+  --container-narrow: 760px;
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 16px;
+
+  /* Effects */
+  --shadow-sm: 0 1px 2px rgba(8, 26, 48, 0.06);
+  --shadow: 0 4px 16px rgba(8, 26, 48, 0.08);
+  --shadow-lg: 0 12px 40px rgba(8, 26, 48, 0.12);
+  --shadow-gold: 0 8px 24px rgba(197, 165, 114, 0.25);
+
+  --transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  --header-h: 80px;
+}
+
+/* ---------- Reset ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  line-height: 1.7;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+img,
+picture,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--navy-700);
+  text-decoration: none;
+  transition: color var(--transition);
+}
+
+a:hover {
+  color: var(--gold-500);
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* ---------- Typography presets ---------- */
+.display,
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--navy-800);
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: var(--fs-4xl);
+}
+
+h2 {
+  font-size: var(--fs-3xl);
+}
+
+h3 {
+  font-size: var(--fs-xl);
+}
+
+h4 {
+  font-size: var(--fs-lg);
+}
+
+p {
+  margin-bottom: var(--space-4);
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+/* ---------- Layout utilities ---------- */
+.container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--space-5);
+}
+
+.container-narrow {
+  max-width: var(--container-narrow);
+}
+
+.section {
+  padding-block: var(--space-9);
+}
+
+.section-sm {
+  padding-block: var(--space-7);
+}
+
+.section--navy {
+  background: var(--navy-800);
+  color: var(--ivory);
+}
+
+.section--navy h1,
+.section--navy h2,
+.section--navy h3 {
+  color: var(--paper);
+}
+
+.section--cream {
+  background: var(--cream);
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.grid-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.grid-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.grid-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 900px) {
+  .grid-3,
+  .grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .grid-2,
+  .grid-3,
+  .grid-4 {
+    grid-template-columns: 1fr;
+  }
+  .section {
+    padding-block: var(--space-7);
+  }
+}
+
+/* ---------- Section heading ---------- */
+.section-head {
+  text-align: center;
+  max-width: 640px;
+  margin-inline: auto;
+  margin-bottom: var(--space-7);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--gold-500);
+  margin-bottom: var(--space-3);
+}
+
+.eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 28px;
+  height: 1px;
+  background: var(--gold-500);
+}
+
+.section-head p {
+  color: var(--text-soft);
+  font-size: var(--fs-md);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-6);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition);
+  cursor: pointer;
+  text-align: center;
+  line-height: 1;
+}
+
+.btn--primary {
+  background: var(--gold-500);
+  color: var(--navy-900);
+}
+
+.btn--primary:hover {
+  background: var(--gold-400);
+  color: var(--navy-900);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-gold);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: currentColor;
+  border: 1px solid currentColor;
+}
+
+.btn--ghost:hover {
+  border-color: var(--gold-500);
+  color: var(--gold-500);
+}
+
+.btn--light {
+  background: var(--paper);
+  color: var(--navy-800);
+}
+
+.btn--light:hover {
+  background: var(--gold-100);
+}
+
+/* ---------- Eyebrow & dividers ---------- */
+.gold-rule {
+  width: 64px;
+  height: 3px;
+  background: var(--gold-500);
+  border: none;
+  margin-block: var(--space-4);
+}
+
+/* ---------- Accessibility ---------- */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold-500);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: -100px;
+  z-index: 200;
+  background: var(--navy-800);
+  color: var(--paper);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  transition: top var(--transition);
+}
+
+.skip-link:focus {
+  top: var(--space-4);
+}
+
+/* ---------- Motion preference ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,56 @@
+---
+/**
+ * Practice areas index — lists all practice groups.
+ */
+import Base from '../../layouts/Base.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import PracticeCard from '../../components/PracticeCard.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { practiceAreas } from '../../data/practiceAreas';
+---
+
+<Base
+  title="Practice Areas"
+  description="Our core practice groups: Corporate & Advisory, Finance & Markets, and Dispute Resolution."
+>
+  <section class="section section--navy page-hero">
+    <div class="container">
+      <p class="eyebrow">Expertise</p>
+      <h1>Practice Areas</h1>
+      <p class="page-hero-lead">
+        Three core practice groups, each led by specialists who handle matters end-to-end —
+        from first advice to final resolution.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeading
+        eyebrow="What we do"
+        title="Full-service, focused teams"
+        intro="Explore the work we do across corporate, finance, and disputes."
+      />
+      <div class="grid grid-3">
+        {practiceAreas.map((area) => <PracticeCard area={area} />)}
+      </div>
+    </div>
+  </section>
+
+  <CtaBand />
+</Base>
+
+<style>
+  .page-hero {
+    padding-block: var(--space-9) var(--space-8);
+  }
+  .page-hero h1 {
+    color: var(--paper);
+    margin-bottom: var(--space-4);
+  }
+  .page-hero-lead {
+    color: rgba(247, 244, 239, 0.85);
+    max-width: 56ch;
+    font-size: var(--fs-md);
+  }
+</style>

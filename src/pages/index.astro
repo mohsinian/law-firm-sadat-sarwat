@@ -1,0 +1,205 @@
+---
+/**
+ * Homepage — hero, stats, practice areas, why-us, partners preview, CTA.
+ */
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import PracticeCard from '../components/PracticeCard.astro';
+import Stat from '../components/Stat.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { practiceAreas } from '../data/practiceAreas';
+
+const stats = [
+  { value: '27+', label: 'Years of Practice' },
+  { value: '30+', label: 'Legal Professionals' },
+  { value: '500+', label: 'CasesHandled' },
+  { value: '3', label: 'Core Practice Groups' },
+];
+---
+
+<Base>
+  <Hero
+    eyebrow="27+ years of legal excellence"
+    title="Trusted legal counsel for"
+    highlight="businesses and individuals"
+    lead="Sadat Sarwat & Associates is a leading law firm in Bangladesh, delivering tailored, results-driven legal solutions across corporate, finance, and dispute resolution."
+  />
+
+  <!-- Stats band -->
+  <section class="section section--navy section-stats">
+    <div class="container grid grid-4">
+      {stats.map((s) => <Stat value={s.value} label={s.label} />)}
+    </div>
+  </section>
+
+  <!-- Practice areas -->
+  <section class="section">
+    <div class="container">
+      <SectionHeading
+        eyebrow="What we do"
+        title="Practice Areas"
+        intro="Three core practice groups, each staffed by specialists who live and breathe the work."
+      />
+      <div class="grid grid-3">
+        {practiceAreas.map((area) => <PracticeCard area={area} />)}
+      </div>
+    </div>
+  </section>
+
+  <!-- Why us -->
+  <section class="section section--cream">
+    <div class="container why-grid">
+      <div class="why-text">
+        <SectionHeading
+          eyebrow="Why Sadat Sarwat"
+          title="A firm built on judgement and execution"
+          intro="We pair senior courtroom experience with a commercial, settlement-minded approach — so you get sound advice and decisive action."
+          align="left"
+        />
+        <ul class="why-list">
+          <li>
+            <strong>Senior-led teams.</strong> Partners stay close to your matter, not handed off to juniors.
+          </li>
+          <li>
+            <strong>Commercial clarity.</strong> Legal advice you can actually make business decisions with.
+          </li>
+          <li>
+            <strong>Cross-border reach.</strong> Experience structuring deals with international counterparties.
+          </li>
+          <li>
+            <strong>Confidential &amp; responsive.</strong> Direct lines and discretion, every time.
+          </li>
+        </ul>
+      </div>
+      <div class="why-aside">
+        <div class="quote-card">
+          <p class="quote-mark" aria-hidden="true">"</p>
+          <blockquote>
+            Decisive, commercial, and always one step ahead. They protected our interests through
+            a complex restructuring when others said it couldn't be done.
+          </blockquote>
+          <cite>— General Counsel, Dhaka-based conglomerate</cite>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Clients placeholder (anchor target for footer link) -->
+  <section class="section section--navy" id="clients">
+    <div class="container">
+      <SectionHeading
+        eyebrow="Trusted by"
+        title="Who we advise"
+        intro="From listed corporates to family-owned businesses, international banks, and high-net-worth individuals."
+        light
+      />
+      <div class="client-logos" aria-label="Representative clients">
+        <span>Corporate</span>
+        <span>Banking</span>
+        <span>Energy</span>
+        <span>Real Estate</span>
+        <span>Tech</span>
+        <span>Manufacturing</span>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand />
+</Base>
+
+<style>
+  .section-stats {
+    padding-block: var(--space-7);
+  }
+
+  /* Why-us layout */
+  .why-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: var(--space-8);
+    align-items: center;
+  }
+
+  .why-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+  }
+
+  .why-list li {
+    position: relative;
+    padding-left: var(--space-6);
+    color: var(--text-soft);
+  }
+
+  .why-list li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: var(--gold-500);
+    font-weight: 700;
+  }
+
+  .why-list strong {
+    color: var(--navy-800);
+    display: block;
+    font-family: var(--font-display);
+    font-size: var(--fs-md);
+    margin-bottom: var(--space-1);
+  }
+
+  .quote-card {
+    background: var(--paper);
+    border-radius: var(--radius-lg);
+    padding: var(--space-7);
+    box-shadow: var(--shadow-lg);
+    position: relative;
+  }
+
+  .quote-mark {
+    font-family: var(--font-display);
+    font-size: 5rem;
+    color: var(--gold-500);
+    line-height: 0.5;
+    margin-bottom: var(--space-4);
+  }
+
+  .quote-card blockquote {
+    font-family: var(--font-display);
+    font-size: var(--fs-xl);
+    line-height: 1.4;
+    color: var(--navy-800);
+    margin-bottom: var(--space-4);
+  }
+
+  .quote-card cite {
+    font-style: normal;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
+
+  /* Client logos strip */
+  .client-logos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-6) var(--space-8);
+    margin-top: var(--space-6);
+  }
+
+  .client-logos span {
+    font-family: var(--font-display);
+    font-size: var(--fs-lg);
+    color: rgba(247, 244, 239, 0.55);
+    letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 900px) {
+    .why-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

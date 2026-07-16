@@ -1,0 +1,86 @@
+---
+/**
+ * Quick Contact form — appears in the footer and on the Contact page.
+ * Progressive enhancement: the form works as a normal POST; Phase 4 adds
+ * a fetch() handler for inline success/error feedback.
+ */
+---
+
+<form class="quick-contact" action="/api/contact" method="POST">
+  <div class="field">
+    <label for="qc-name">Name</label>
+    <input id="qc-name" name="name" type="text" required autocomplete="name" placeholder="Your name" />
+  </div>
+  <div class="field">
+    <label for="qc-email">Email</label>
+    <input id="qc-email" name="email" type="email" required autocomplete="email" placeholder="you@email.com" />
+  </div>
+  <div class="field">
+    <label for="qc-phone">Phone</label>
+    <input id="qc-phone" name="phone" type="tel" autocomplete="tel" placeholder="Optional" />
+  </div>
+  <div class="field">
+    <label for="qc-message">Message</label>
+    <textarea id="qc-message" name="message" rows="3" required placeholder="How can we help?"></textarea>
+  </div>
+  <button type="submit" class="btn btn--primary qc-submit">Send Message</button>
+  <p class="qc-status" role="status" aria-live="polite" hidden></p>
+</form>
+
+<style>
+  .quick-contact {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .field label {
+    font-size: var(--fs-xs);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-300);
+  }
+
+  .field input,
+  .field textarea {
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: var(--radius-sm);
+    color: var(--paper);
+    font-size: var(--fs-sm);
+    transition: border var(--transition);
+  }
+
+  .field input::placeholder,
+  .field textarea::placeholder {
+    color: var(--ink-500);
+  }
+
+  .field input:focus,
+  .field textarea:focus {
+    outline: none;
+    border-color: var(--gold-500);
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .qc-submit {
+    margin-top: var(--space-2);
+  }
+
+  .qc-status {
+    font-size: var(--fs-sm);
+    color: var(--gold-400);
+  }
+
+  .qc-status.is-error {
+    color: #f3a3a3;
+  }
+</style>

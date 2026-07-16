@@ -1,0 +1,13 @@
+# Cloudflare Pages redirect rules
+# Format: source destination status
+# https://developers.cloudflare.com/pages/configuration/redirects/
+
+# Preserve SEO: old WordPress team-page slugs → new /team structure (Phase 2 will group these)
+/our-partners    /team    301
+/our-associates  /team    301
+/our-staffs      /team    301
+
+# Old blog index (never populated on the WP site) → articles
+/blog  /articles  301
+
+# Trailing-slash normalization is handled by Astro's build config.

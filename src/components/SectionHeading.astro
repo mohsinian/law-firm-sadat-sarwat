@@ -1,0 +1,54 @@
+---
+/**
+ * Reusable section heading with eyebrow, title, and optional intro.
+ */
+interface Props {
+  eyebrow?: string;
+  title: string;
+  intro?: string;
+  align?: 'left' | 'center';
+  light?: boolean;
+}
+const {
+  eyebrow,
+  title,
+  intro,
+  align = 'center',
+  light = false,
+} = Astro.props;
+---
+
+<div class={`section-head align-${align} ${light ? 'is-light' : ''}`}>
+  {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+  <h2>{title}</h2>
+  {intro && <p>{intro}</p>}
+</div>
+
+<style>
+  .section-head {
+    max-width: 640px;
+    margin-bottom: var(--space-7);
+  }
+
+  .align-center {
+    text-align: center;
+    margin-inline: auto;
+  }
+
+  .align-left {
+    text-align: left;
+    margin-inline: 0;
+  }
+
+  .section-head.is-light h2 {
+    color: var(--paper);
+  }
+
+  .section-head.is-light p {
+    color: rgba(247, 244, 239, 0.8);
+  }
+
+  .section-head h2 {
+    margin-bottom: var(--space-3);
+  }
+</style>

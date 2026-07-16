@@ -1,0 +1,93 @@
+---
+/**
+ * Team index — STUB for Phase 1.
+ * Phase 2 replaces this with SSR reading from D1 (team_members table), grouped by
+ * partners / associates / staffs.
+ *
+ * NOTE: URL structure preserves the old WP slugs for SEO:
+ *   /team  (this page — combined index, or redirects to /our-associates)
+ * We keep /our-associates, /our-partners, /our-staffs as 301 redirects in Phase 2.
+ */
+import Base from '../../layouts/Base.astro';
+import CtaBand from '../../components/CtaBand.astro';
+
+const placeholder = true; // until D1 is wired
+---
+
+<Base
+  title="Our Team"
+  description="Meet the partners, associates, and staff of Sadat Sarwat & Associates."
+>
+  <section class="section section--navy page-hero">
+    <div class="container">
+      <p class="eyebrow">Our people</p>
+      <h1>Our Team</h1>
+      <p class="page-hero-lead">
+        Senior practitioners, sharp associates, and dedicated support staff — the people who
+        make the firm work.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      {
+        placeholder ? (
+          <div class="empty-state">
+            <p class="empty-icon" aria-hidden="true">§</p>
+            <h2>Team profiles are coming soon</h2>
+            <p>
+              The full team directory — partners, associates, and staff — will be displayed here,
+              pulled live from our content system. The current {`>`} 30 profiles from the
+              previous site are being migrated.
+            </p>
+            <a href="/about" class="btn btn--ghost">Meet the partners</a>
+          </div>
+        ) : (
+          <p>Team grid renders here once D1 is wired.</p>
+        )
+      }
+    </div>
+  </section>
+
+  <CtaBand />
+</Base>
+
+<style>
+  .page-hero {
+    padding-block: var(--space-9) var(--space-8);
+  }
+  .page-hero h1 {
+    color: var(--paper);
+    margin-bottom: var(--space-4);
+  }
+  .page-hero-lead {
+    color: rgba(247, 244, 239, 0.85);
+    max-width: 56ch;
+    font-size: var(--fs-md);
+  }
+
+  .empty-state {
+    text-align: center;
+    max-width: 480px;
+    margin-inline: auto;
+    padding: var(--space-8) var(--space-5);
+  }
+
+  .empty-icon {
+    font-family: var(--font-display);
+    font-size: 4rem;
+    color: var(--gold-500);
+    line-height: 1;
+    margin-bottom: var(--space-4);
+  }
+
+  .empty-state h2 {
+    margin-bottom: var(--space-3);
+  }
+
+  .empty-state p {
+    color: var(--text-soft);
+    margin-bottom: var(--space-5);
+  }
+</style>

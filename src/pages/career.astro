@@ -1,0 +1,178 @@
+---
+/**
+ * Career page — invites applications, lists open roles (placeholder for now).
+ * Roles can later be stored in D1 or kept static; current version is static.
+ */
+import Base from '../layouts/Base.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { site } from '../data/site';
+
+const openings = [
+  {
+    title: 'Associate — Corporate & Advisory',
+    team: 'Corporate',
+    location: 'Dhaka',
+    type: 'Full-time',
+    summary:
+      '2–4 PQE with strong corporate/M&A experience. Enthusiasm for cross-border transactions a plus.',
+  },
+  {
+    title: 'Junior Associate — Dispute Resolution',
+    team: 'Litigation',
+    location: 'Dhaka',
+    type: 'Full-time',
+    summary:
+      '0–2 PQE. Courtroom appetite, excellent drafting, and a cool head under deadlines.',
+  },
+  {
+    title: 'Legal Intern',
+    team: 'Various',
+    location: 'Dhaka',
+    type: 'Internship',
+    summary:
+      'Final-year law students seeking hands-on exposure across all three practice groups.',
+  },
+];
+---
+
+<Base
+  title="Career"
+  description={`Build your career at ${site.name}. We're always looking for sharp, commercial legal minds.`}
+>
+  <section class="section section--navy page-hero">
+    <div class="container">
+      <p class="eyebrow">Join us</p>
+      <h1>Build your career at a leading Bangladesh firm</h1>
+      <p class="page-hero-lead">
+        We hire for judgement, drive, and integrity. If you want to do meaningful work
+        alongside senior practitioners who'll invest in your growth — we'd like to hear from you.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeading eyebrow="Open positions" title="Current openings" />
+      <div class="openings">
+        {openings.map((o) => (
+          <article class="opening">
+            <div class="opening-main">
+              <div class="opening-tags">
+                <span class="tag">{o.team}</span>
+                <span class="tag tag--muted">{o.location}</span>
+                <span class="tag tag--muted">{o.type}</span>
+              </div>
+              <h3>{o.title}</h3>
+              <p>{o.summary}</p>
+            </div>
+            <a href={`mailto:${site.contact.email}?subject=Application: ${o.title}`} class="btn btn--ghost">
+              Apply
+            </a>
+          </article>
+        ))}
+      </div>
+
+      <div class="speculative">
+        <h3>Don't see your role?</h3>
+        <p>
+          We're always interested in talented lawyers and support staff. Send your CV and a
+          short note to
+          <a href={`mailto:${site.contact.email}`}>{site.contact.email}</a>
+          and we'll be in touch when there's a fit.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand title="Ready to apply?" text="Send your CV and a short cover note — we read every application." />
+</Base>
+
+<style>
+  .page-hero {
+    padding-block: var(--space-9) var(--space-8);
+  }
+  .page-hero h1 {
+    color: var(--paper);
+    max-width: 20ch;
+    margin-bottom: var(--space-4);
+  }
+  .page-hero-lead {
+    color: rgba(247, 244, 239, 0.85);
+    max-width: 56ch;
+    font-size: var(--fs-md);
+  }
+
+  .openings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .opening {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+    padding: var(--space-5) var(--space-6);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    transition: border-color var(--transition), box-shadow var(--transition);
+  }
+
+  .opening:hover {
+    border-color: var(--gold-400);
+    box-shadow: var(--shadow);
+  }
+
+  .opening-tags {
+    display: flex;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+
+  .tag {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: var(--space-1) var(--space-2);
+    background: var(--gold-100);
+    color: var(--navy-800);
+    border-radius: 4px;
+  }
+
+  .tag--muted {
+    background: var(--ivory);
+    color: var(--text-muted);
+  }
+
+  .opening h3 {
+    font-size: var(--fs-lg);
+    margin-bottom: var(--space-2);
+  }
+
+  .opening p {
+    font-size: var(--fs-sm);
+    color: var(--text-soft);
+  }
+
+  .speculative {
+    margin-top: var(--space-7);
+    padding: var(--space-6);
+    background: var(--cream);
+    border-radius: var(--radius-lg);
+    text-align: center;
+  }
+
+  .speculative h3 {
+    margin-bottom: var(--space-2);
+  }
+
+  .speculative p {
+    color: var(--text-soft);
+    max-width: 56ch;
+    margin-inline: auto;
+  }
+</style>

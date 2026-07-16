@@ -1,0 +1,106 @@
+---
+/**
+ * Practice area card — used on the Home and Practice Areas pages.
+ */
+import type { PracticeArea } from '../data/practiceAreas';
+
+interface Props {
+  area: PracticeArea;
+  compact?: boolean;
+}
+const { area, compact = false } = Astro.props;
+---
+
+<article class={`practice-card ${compact ? 'is-compact' : ''}`}>
+  <div class="practice-icon" aria-hidden="true">{area.icon}</div>
+  <h3 class="practice-title">{area.title}</h3>
+  {!compact && <p class="practice-blurb">{area.blurb}</p>}
+  <ul class={`practice-services ${compact ? 'visually-hidden' : ''}`}>
+    {area.services.slice(0, 4).map((s) => <li>{s}</li>)}
+  </ul>
+  <a href={`/practice-areas/${area.slug}`} class="practice-link">
+    Explore <span aria-hidden="true">→</span>
+  </a>
+</article>
+
+<style>
+  .practice-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: var(--space-6);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+  }
+
+  .practice-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--gold-400);
+  }
+
+  .practice-icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: var(--space-4);
+    background: var(--ivory);
+    border-radius: var(--radius);
+    font-size: 1.5rem;
+  }
+
+  .practice-title {
+    font-size: var(--fs-xl);
+    margin-bottom: var(--space-3);
+  }
+
+  .practice-blurb {
+    color: var(--text-soft);
+    font-size: var(--fs-sm);
+    margin-bottom: var(--space-4);
+  }
+
+  .practice-services {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-5);
+    flex: 1;
+  }
+
+  .practice-services li {
+    position: relative;
+    padding-left: var(--space-5);
+    font-size: var(--fs-sm);
+    color: var(--text-soft);
+  }
+
+  .practice-services li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.6em;
+    width: 16px;
+    height: 1px;
+    background: var(--gold-500);
+  }
+
+  .practice-link {
+    margin-top: auto;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--navy-700);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    transition: gap var(--transition), color var(--transition);
+  }
+
+  .practice-link:hover {
+    color: var(--gold-500);
+    gap: var(--space-3);
+  }
+</style>

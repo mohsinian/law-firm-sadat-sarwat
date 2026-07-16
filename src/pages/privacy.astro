@@ -1,0 +1,55 @@
+---
+/**
+ * Privacy policy stub. Replace with the firm's actual policy before launch.
+ */
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+---
+
+<Base title="Privacy Policy" description="Privacy policy for sadat-sarwat.com." noindex>
+  <article class="section">
+    <div class="container narrow-prose">
+      <p class="eyebrow">Legal</p>
+      <h1>Privacy Policy</h1>
+      <p class="updated">Last updated: {new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+
+      <p>
+        This is a placeholder privacy policy. Before launch, replace it with the firm's
+        reviewed, final policy covering: data collected via the contact form, email
+        communications, analytics, data retention, and user rights.
+      </p>
+
+      <h2>Contact via this website</h2>
+      <p>
+        When you submit the contact form, the details you provide (name, email, phone, message)
+        are used solely to respond to your enquiry. They are stored securely and not shared with
+        third parties.
+      </p>
+
+      <h2>Questions</h2>
+      <p>
+        For any privacy-related questions, contact us at
+        <a href={`mailto:${site.contact.email}`}>{site.contact.email}</a>.
+      </p>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .narrow-prose {
+    max-width: 720px;
+  }
+  .updated {
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    margin-bottom: var(--space-5);
+  }
+  .narrow-prose h2 {
+    font-size: var(--fs-xl);
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-3);
+  }
+  .narrow-prose p {
+    color: var(--text-soft);
+  }
+</style>

@@ -1,0 +1,245 @@
+---
+/**
+ * Contact page — large form + direct contact details.
+ * Form posts to /api/contact (Phase 4). Mirrors the QuickContact fields.
+ */
+import Base from '../layouts/Base.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import { site } from '../data/site';
+
+const channels = [
+  { label: 'Phone', value: site.contact.phone, href: site.contact.phoneHref, icon: '☎' },
+  { label: 'Email', value: site.contact.email, href: `mailto:${site.contact.email}`, icon: '✉' },
+  { label: 'Office', value: site.contact.address, href: site.contact.mapHref, icon: '⌂' },
+];
+---
+
+<Base
+  title="Contact"
+  description={`Get in touch with ${site.name}. Confidential consultations, without obligation.`}
+>
+  <section class="section section--navy page-hero">
+    <div class="container">
+      <p class="eyebrow">Get in touch</p>
+      <h1>Contact us</h1>
+      <p class="page-hero-lead">
+        Tell us about your matter. Initial consultations are confidential and without obligation —
+        we'll come back to you promptly.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container contact-grid">
+      <!-- Contact details -->
+      <div class="contact-info">
+        <SectionHeading eyebrow="Direct lines" title="Reach us" align="left" />
+        <ul class="channel-list">
+          {channels.map((c) => (
+            <li>
+              <a href={c.href} class="channel">
+                <span class="channel-icon" aria-hidden="true">{c.icon}</span>
+                <span class="channel-text">
+                  <span class="channel-label">{c.label}</span>
+                  <span class="channel-value">{c.value}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <div class="hours">
+          <h3>Office hours</h3>
+          <p>Sunday – Thursday · 9:00 AM – 6:00 PM (GMT+6)</p>
+        </div>
+      </div>
+
+      <!-- Big form -->
+      <form class="contact-form" action="/api/contact" method="POST">
+        <h2>Send a message</h2>
+        <div class="form-row">
+          <div class="field">
+            <label for="c-name">Full name *</label>
+            <input id="c-name" name="name" type="text" required autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="c-email">Email *</label>
+            <input id="c-email" name="email" type="email" required autocomplete="email" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="c-phone">Phone</label>
+            <input id="c-phone" name="phone" type="tel" autocomplete="tel" />
+          </div>
+          <div class="field">
+            <label for="c-subject">Subject</label>
+            <input id="c-subject" name="subject" type="text" placeholder="Brief topic" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="c-message">How can we help? *</label>
+          <textarea id="c-message" name="message" rows="6" required></textarea>
+        </div>
+        <button type="submit" class="btn btn--primary">Send Message</button>
+        <p class="form-note">
+          By submitting, you consent to us contacting you about your enquiry. We never share
+          your details.
+        </p>
+        <p class="form-status" role="status" aria-live="polite" hidden></p>
+      </form>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-hero {
+    padding-block: var(--space-9) var(--space-8);
+  }
+  .page-hero h1 {
+    color: var(--paper);
+    margin-bottom: var(--space-4);
+  }
+  .page-hero-lead {
+    color: rgba(247, 244, 239, 0.85);
+    max-width: 56ch;
+    font-size: var(--fs-md);
+  }
+
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: var(--space-8);
+    align-items: start;
+  }
+
+  .channel-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+
+  .channel {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    transition: border-color var(--transition);
+  }
+
+  .channel:hover {
+    border-color: var(--gold-400);
+  }
+
+  .channel-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--navy-800);
+    color: var(--gold-500);
+    border-radius: var(--radius-sm);
+    font-size: 1.1rem;
+  }
+
+  .channel-label {
+    display: block;
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
+
+  .channel-value {
+    display: block;
+    font-weight: 500;
+    color: var(--navy-800);
+  }
+
+  .hours h3 {
+    font-size: var(--fs-md);
+    margin-bottom: var(--space-1);
+  }
+
+  .hours p {
+    font-size: var(--fs-sm);
+    color: var(--text-soft);
+  }
+
+  /* Form */
+  .contact-form {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: var(--space-7);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .contact-form h2 {
+    font-size: var(--fs-xl);
+    margin-bottom: var(--space-2);
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .field label {
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--text-soft);
+  }
+
+  .field input,
+  .field textarea {
+    width: 100%;
+    padding: var(--space-3);
+    background: var(--cream);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    color: var(--ink-900);
+    transition: border-color var(--transition), background var(--transition);
+  }
+
+  .field input:focus,
+  .field textarea:focus {
+    outline: none;
+    border-color: var(--gold-500);
+    background: var(--paper);
+  }
+
+  .form-note {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+  }
+
+  .form-status {
+    font-weight: 600;
+    color: var(--navy-700);
+  }
+
+  .form-status.is-error {
+    color: #c0392b;
+  }
+
+  @media (max-width: 768px) {
+    .contact-grid,
+    .form-row {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

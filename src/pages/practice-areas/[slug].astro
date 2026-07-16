@@ -1,0 +1,205 @@
+---
+/**
+ * Practice area detail page — one per area. Prerendered at build time from the data file.
+ * getStaticPaths returns all areas; no D1 needed here (these rarely change).
+ */
+import Base from '../../layouts/Base.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { practiceAreas } from '../../data/practiceAreas';
+
+export function getStaticPaths() {
+  return practiceAreas.map((area) => ({
+    params: { slug: area.slug },
+    props: { area },
+  }));
+}
+
+const { area } = Astro.props;
+const others = practiceAreas.filter((a) => a.slug !== area.slug);
+---
+
+<Base title={area.title} description={area.blurb}>
+  <article>
+    <!-- Header -->
+    <section class="section section--navy page-hero">
+      <div class="container">
+        <p class="eyebrow">Practice Area</p>
+        <h1>{area.title}</h1>
+        <p class="page-hero-lead">{area.blurb}</p>
+      </div>
+    </section>
+
+    <!-- Body -->
+    <section class="section">
+      <div class="container detail-grid">
+        <div class="detail-prose">
+          <p class="detail-intro">{area.description}</p>
+
+          <h2>What we handle</h2>
+          <ul class="service-list">
+            {area.services.map((s) => (
+              <li>
+                <span class="service-check" aria-hidden="true">✓</span>
+                <span>{s}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <!-- Aside -->
+        <aside class="detail-aside">
+          <div class="aside-card">
+            <h3>Speak to a specialist</h3>
+            <p>Want to know if we can help with your matter? Get in touch — initial consultations are confidential.</p>
+            <a href="/contact" class="btn btn--primary">Request a Consultation</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Other practice areas -->
+    {others.length > 0 && (
+      <section class="section section--cream">
+        <div class="container">
+          <h2 class="others-title">Other practice areas</h2>
+          <div class="others-links">
+            {others.map((o) => (
+              <a href={`/practice-areas/${o.slug}`} class="others-link">
+                <span class="others-icon" aria-hidden="true">{o.icon}</span>
+                <span>{o.title}</span>
+                <span class="others-arrow" aria-hidden="true">→</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+  </article>
+
+  <CtaBand />
+</Base>
+
+<style>
+  .page-hero {
+    padding-block: var(--space-9) var(--space-8);
+  }
+  .page-hero h1 {
+    color: var(--paper);
+    margin-bottom: var(--space-4);
+  }
+  .page-hero-lead {
+    color: rgba(247, 244, 239, 0.85);
+    max-width: 56ch;
+    font-size: var(--fs-md);
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: var(--space-8);
+    align-items: start;
+  }
+
+  .detail-intro {
+    font-size: var(--fs-md);
+    color: var(--text-soft);
+    margin-bottom: var(--space-6);
+  }
+
+  .detail-prose h2 {
+    font-size: var(--fs-xl);
+    margin-bottom: var(--space-4);
+  }
+
+  .service-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+  }
+
+  .service-list li {
+    display: flex;
+    gap: var(--space-2);
+    align-items: baseline;
+    color: var(--text-soft);
+    font-size: var(--fs-sm);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .service-check {
+    color: var(--gold-500);
+    font-weight: 700;
+  }
+
+  .aside-card {
+    background: var(--navy-800);
+    color: var(--ivory);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-5));
+  }
+
+  .aside-card h3 {
+    color: var(--paper);
+    margin-bottom: var(--space-3);
+  }
+
+  .aside-card p {
+    color: rgba(247, 244, 239, 0.8);
+    font-size: var(--fs-sm);
+    margin-bottom: var(--space-4);
+  }
+
+  .others-title {
+    font-size: var(--fs-xl);
+    margin-bottom: var(--space-5);
+  }
+
+  .others-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .others-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font-weight: 500;
+    color: var(--navy-800);
+    transition: border-color var(--transition), transform var(--transition);
+  }
+
+  .others-link:hover {
+    border-color: var(--gold-400);
+    transform: translateY(-2px);
+    color: var(--navy-800);
+  }
+
+  .others-icon {
+    font-size: 1.25rem;
+  }
+
+  .others-arrow {
+    margin-left: auto;
+    color: var(--gold-500);
+  }
+
+  @media (max-width: 768px) {
+    .detail-grid {
+      grid-template-columns: 1fr;
+    }
+    .service-list {
+      grid-template-columns: 1fr;
+    }
+    .aside-card {
+      position: static;
+    }
+  }
+</style>

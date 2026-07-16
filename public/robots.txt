@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+# Sitemap will be generated in Phase 6
+# Sitemap: https://sadat-sarwat.com/sitemap-index.xml

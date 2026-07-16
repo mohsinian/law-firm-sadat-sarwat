@@ -1,0 +1,324 @@
+---
+/**
+ * Site header — sticky nav with dropdown for Practice Areas and a mobile drawer.
+ */
+import { site, mainNav } from '../data/site';
+
+const path = Astro.url.pathname;
+const isActive = (href: string) =>
+  href === '/' ? path === '/' : path.startsWith(href);
+
+const flatNav = mainNav; // used by mobile drawer
+---
+
+<header class="site-header" id="site-header">
+  <div class="container header-inner">
+    <a href="/" class="brand" aria-label={`${site.name} — home`}>
+      <span class="brand-mark">SSA</span>
+      <span class="brand-text">
+        <span class="brand-name">{site.name}</span>
+        <span class="brand-tag">{site.tagline}</span>
+      </span>
+    </a>
+
+    <nav class="primary-nav" aria-label="Primary">
+      <ul class="nav-list">
+        {
+          mainNav.map((item) => (
+            <li class={`nav-item ${item.children ? 'has-children' : ''}`}>
+              <a
+                href={item.href}
+                class={`nav-link ${isActive(item.href) ? 'is-active' : ''}`}
+                aria-current={isActive(item.href) ? 'page' : undefined}
+              >
+                {item.label}
+                {item.children && <span class="caret" aria-hidden="true">▾</span>}
+              </a>
+              {item.children && (
+                <ul class="dropdown">
+                  {item.children.map((child) => (
+                    <li>
+                      <a href={child.href} class={isActive(child.href) ? 'is-active' : ''}>
+                        {child.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <a href="/contact" class="btn btn--primary header-cta">Consultation</a>
+
+    <button
+      class="nav-toggle"
+      id="nav-toggle"
+      aria-label="Toggle menu"
+      aria-expanded="false"
+      aria-controls="mobile-drawer"
+    >
+      <span class="nav-toggle-bar"></span>
+      <span class="nav-toggle-bar"></span>
+      <span class="nav-toggle-bar"></span>
+    </button>
+  </div>
+
+  <!-- Mobile drawer -->
+  <div class="mobile-drawer" id="mobile-drawer" hidden>
+    <ul class="mobile-nav-list">
+      {
+        flatNav.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class={isActive(item.href) ? 'is-active' : ''}
+            >{item.label}</a>
+          </li>
+        ))
+      }
+      <li class="mobile-cta"><a href="/contact" class="btn btn--primary">Consultation</a></li>
+    </ul>
+  </div>
+</header>
+
+<script>
+  // Mobile nav toggle — tiny inline script, no framework needed.
+  const toggle = document.getElementById('nav-toggle');
+  const drawer = document.getElementById('mobile-drawer');
+  toggle?.addEventListener('click', () => {
+    const open = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', String(!open));
+    drawer?.toggleAttribute('hidden', open);
+    document.body.classList.toggle('nav-open', !open);
+  });
+  // Close on link click
+  drawer?.querySelectorAll('a').forEach((a) =>
+    a.addEventListener('click', () => {
+      toggle?.setAttribute('aria-expanded', 'false');
+      drawer?.setAttribute('hidden', '');
+      document.body.classList.remove('nav-open');
+    })
+  );
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+    transition: box-shadow var(--transition);
+  }
+
+  .site-header:has(.nav-item:hover) {
+    /* subtle lift when a dropdown is open */
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--header-h);
+    gap: var(--space-5);
+  }
+
+  /* ---- Brand ---- */
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-shrink: 0;
+  }
+
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--navy-800);
+    color: var(--gold-500);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.1rem;
+    letter-spacing: 0.02em;
+    border-radius: var(--radius-sm);
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+
+  .brand-name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.15rem;
+    color: var(--navy-800);
+  }
+
+  .brand-tag {
+    font-size: var(--fs-xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold-500);
+  }
+
+  /* ---- Primary nav ---- */
+  .nav-list {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--ink-700);
+    border-radius: var(--radius-sm);
+    transition: color var(--transition);
+  }
+
+  .nav-link:hover,
+  .nav-link.is-active {
+    color: var(--navy-800);
+  }
+
+  .nav-link.is-active {
+    font-weight: 600;
+  }
+
+  .caret {
+    font-size: 0.7em;
+    opacity: 0.6;
+  }
+
+  /* ---- Dropdown ---- */
+  .dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 240px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    padding: var(--space-2);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px);
+    transition: all var(--transition);
+  }
+
+  .nav-item.has-children {
+    position: relative;
+  }
+
+  .nav-item.has-children:hover .dropdown,
+  .nav-item.has-children:focus-within .dropdown {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+
+  .dropdown li a {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--fs-sm);
+    color: var(--ink-700);
+    border-radius: var(--radius-sm);
+  }
+
+  .dropdown li a:hover,
+  .dropdown li a.is-active {
+    background: var(--ivory);
+    color: var(--navy-800);
+  }
+
+  .header-cta {
+    flex-shrink: 0;
+  }
+
+  /* ---- Mobile toggle ---- */
+  .nav-toggle {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .nav-toggle-bar {
+    display: block;
+    width: 24px;
+    height: 2px;
+    background: var(--navy-800);
+    transition: transform var(--transition), opacity var(--transition);
+  }
+
+  /* ---- Mobile drawer ---- */
+  .mobile-drawer {
+    display: none;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .mobile-drawer[hidden] {
+    display: none;
+  }
+
+  .mobile-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .mobile-nav-list a {
+    display: block;
+    padding: var(--space-3);
+    font-size: var(--fs-md);
+    color: var(--ink-900);
+    border-radius: var(--radius-sm);
+  }
+
+  .mobile-nav-list a.is-active {
+    color: var(--navy-800);
+    font-weight: 600;
+    background: var(--ivory);
+  }
+
+  .mobile-cta {
+    margin-top: var(--space-3);
+  }
+
+  .mobile-cta .btn {
+    width: 100%;
+  }
+
+  /* ---- Responsive ---- */
+  @media (max-width: 980px) {
+    .primary-nav,
+    .header-cta {
+      display: none;
+    }
+    .nav-toggle {
+      display: flex;
+    }
+    .mobile-drawer {
+      display: block;
+    }
+    .brand-tag {
+      display: none;
+    }
+  }
+</style>

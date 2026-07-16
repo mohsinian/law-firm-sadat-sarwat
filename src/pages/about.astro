@@ -1,0 +1,211 @@
+---
+/**
+ * About page — firm story, values, partners (static for now).
+ * Phase 2 will pull the partners list from D1; here we show known names from the live site.
+ */
+import Base from '../layouts/Base.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import Stat from '../components/Stat.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { site } from '../data/site';
+
+const partners = [
+  { name: 'Omar Sadat', designation: 'Managing Partner' },
+  { name: 'Sarwat Siraj', designation: 'Senior Partner' },
+  { name: 'Aminul Islam', designation: 'Partner' },
+  { name: 'Sabel Nawaz', designation: 'Partner' },
+];
+
+const values = [
+  {
+    title: 'Judgement first',
+    body: 'We lead with sound legal judgement — not billable hours or unnecessary process.',
+  },
+  {
+    title: 'Commercial sense',
+    body: 'Advice framed around your business objectives, so you can act with confidence.',
+  },
+  {
+    title: 'Absolute discretion',
+    body: 'Confidentiality is non-negotiable. Your matters stay your matters.',
+  },
+  {
+    title: 'Relentless execution',
+    body: 'From filing to closing, we keep things moving and deadlines met.',
+  },
+];
+---
+
+<Base
+  title="About"
+  description={`About ${site.name} — a leading law firm in Bangladesh with ${site.yearsExperience} years of experience.`}
+>
+  <!-- Page header -->
+  <section class="section section--navy page-hero">
+    <div class="container">
+      <p class="eyebrow">Established · Dhaka</p>
+      <h1>Three decades of trusted counsel in Bangladesh</h1>
+      <p class="page-hero-lead">
+        {site.name} was founded on a simple idea: that rigorous legal work and a
+        genuinely commercial mindset belong together. Today we serve corporates,
+        financial institutions, and individuals across the country and beyond.
+      </p>
+    </div>
+  </section>
+
+  <!-- Story -->
+  <section class="section">
+    <div class="container narrow-prose">
+      <SectionHeading eyebrow="Our story" title="Built for the matters that matter" align="left" />
+      <p>
+        Over {site.yearsExperience} years of practice, we've grown from a boutique litigation
+        practice into a full-service firm — but our principles haven't changed. We keep teams
+        senior-led, advice plain-spoken, and our clients' interests squarely at the centre.
+      </p>
+      <p>
+        Our advocates appear regularly before the Supreme Court of Bangladesh, the High Court
+        Division, and specialist tribunals, while our corporate and finance teams structure
+        and close some of the most significant transactions in the market.
+      </p>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section class="section section--cream">
+    <div class="container grid grid-4">
+      <Stat value="27+" label="Years in practice" />
+      <Stat value="30+" label="Legal professionals" />
+      <Stat value="3" label="Practice groups" />
+      <Stat value="∞" label="Matters kept confidential" />
+    </div>
+  </section>
+
+  <!-- Values -->
+  <section class="section">
+    <div class="container">
+      <SectionHeading eyebrow="What guides us" title="Our values" />
+      <div class="grid grid-4 values-grid">
+        {values.map((v) => (
+          <div class="value-card">
+            <h3>{v.title}</h3>
+            <p>{v.body}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Partners -->
+  <section class="section section--cream">
+    <div class="container">
+      <SectionHeading
+        eyebrow="Leadership"
+        title="Meet our partners"
+        intro="The senior practitioners who lead our matters and set the firm's direction."
+      />
+      <div class="grid grid-4 partner-grid">
+        {partners.map((p) => (
+          <article class="partner-card">
+            <div class="partner-photo" aria-hidden="true">
+              <span>{p.name.split(' ').map((n) => n[0]).join('')}</span>
+            </div>
+            <h3>{p.name}</h3>
+            <p class="partner-role">{p.designation}</p>
+          </article>
+        ))}
+      </div>
+      <p class="team-link">
+        <a href="/team">View the full team →</a>
+      </p>
+    </div>
+  </section>
+
+  <CtaBand title="Let's discuss your matter" />
+</Base>
+
+<style>
+  .page-hero {
+    padding-block: var(--space-9) var(--space-8);
+  }
+
+  .page-hero h1 {
+    color: var(--paper);
+    max-width: 18ch;
+    margin-bottom: var(--space-4);
+  }
+
+  .page-hero-lead {
+    color: rgba(247, 244, 239, 0.85);
+    max-width: 56ch;
+    font-size: var(--fs-md);
+  }
+
+  .narrow-prose {
+    max-width: 760px;
+  }
+
+  .narrow-prose p {
+    color: var(--text-soft);
+    margin-bottom: var(--space-4);
+  }
+
+  .values-grid {
+    gap: var(--space-5);
+  }
+
+  .value-card {
+    padding: var(--space-5);
+    background: var(--paper);
+    border-radius: var(--radius-lg);
+    border-top: 3px solid var(--gold-500);
+  }
+
+  .value-card h3 {
+    font-size: var(--fs-lg);
+    margin-bottom: var(--space-2);
+  }
+
+  .value-card p {
+    font-size: var(--fs-sm);
+    color: var(--text-soft);
+  }
+
+  .partner-card {
+    text-align: center;
+  }
+
+  .partner-photo {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1;
+    margin-bottom: var(--space-3);
+    background: linear-gradient(135deg, var(--navy-700), var(--navy-800));
+    border-radius: var(--radius-lg);
+    color: var(--gold-500);
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 600;
+  }
+
+  .partner-card h3 {
+    font-size: var(--fs-md);
+    margin-bottom: var(--space-1);
+  }
+
+  .partner-role {
+    font-size: var(--fs-sm);
+    color: var(--gold-500);
+    letter-spacing: 0.03em;
+  }
+
+  .team-link {
+    text-align: center;
+    margin-top: var(--space-7);
+  }
+
+  .team-link a {
+    font-weight: 600;
+    color: var(--navy-700);
+  }
+</style>
