@@ -1,0 +1,336 @@
+#!/usr/bin/env node
+/**
+ * =============================================================================
+ * export-from-wp.mjs — READ-ONLY WordPress exporter for Sadat Sarwat & Associates
+ * =============================================================================
+ *
+ * WHAT THIS DOES
+ *   Reads PUBLIC data from the live WordPress site and writes a D1 seed SQL file.
+ *   - Articles:  via the public WP REST API  (/wp-json/wp/v2/posts, status=publish)
+ *   - Team:      by scraping the rendered team pages (HTML, no auth)
+ *   No admin credentials are used. Nothing is written to the live site — ever.
+ *
+ * WHAT THIS DOES NOT DO
+ *   - Does not authenticate to WordPress.
+ *   - Does not modify the live site.
+ *   - Does not touch your D1 database directly. It writes a .sql file that YOU
+ *     review and then apply yourself with `wrangler d1 execute`.
+ *
+ * OUTPUT
+ *   scripts/out/seed-from-wp.sql   — INSERT statements, ready to review & apply
+ *   scripts/out/articles/<slug>.md — optional, the cleaned Markdown per article
+ *
+ * USAGE
+ *   node scripts/export-from-wp.mjs                 # full export
+ *   node scripts/export-from-wp.mjs --only=articles # just articles
+ *   node scripts/export-from-wp.mjs --only=team     # just team
+ *   node scripts/export-from-wp.mjs --dry-run       # don't write files, just report
+ *
+ * REVIEW NOTES
+ *   - Article bodies contain WPBakery shortcodes ([vc_row], [vc_column], ...).
+ *     We strip them and convert to Markdown. Some may need manual cleanup.
+ *   - Four WP posts are job ads ("Position: ...") — skipped by default as they
+ *     belong on the Career page, not Articles. Override with --include-jobs.
+ *   - The partners page lists 4 people; the homepage names "Omar Sadat" as
+ *     Managing Partner but he's NOT on the partners page. Verify in WP admin.
+ * =============================================================================
+ */
+
+import { mkdir, writeFile } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const OUT_DIR = join(__dirname, 'out');
+const ARTICLES_MD_DIR = join(OUT_DIR, 'articles');
+const SEED_SQL = join(OUT_DIR, 'seed-from-wp.sql');
+
+const WP_ORIGIN = 'https://sadat-sarwat.com';
+const TEAM_PAGES = [
+  { group: 'partners', url: `${WP_ORIGIN}/our-partners/` },
+  { group: 'associates', url: `${WP_ORIGIN}/our-associates/` },
+  { group: 'staffs', url: `${WP_ORIGIN}/our-staffs/` },
+];
+
+// ---------- CLI args ----------
+const args = Object.fromEntries(
+  process.argv.slice(2).map((a) => {
+    const [k, v = 'true'] = a.replace(/^--/, '').split('=');
+    return [k, v];
+  })
+);
+const ONLY = args.only; // 'articles' | 'team' | undefined
+const DRY_RUN = args['dry-run'] === 'true';
+const INCLUDE_JOBS = args['include-jobs'] === 'true';
+const WRITE_MD = args['md'] !== 'false'; // write per-article .md files by default
+
+// ---------- Small helpers ----------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function fetchText(url, retries = 3) {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const r = await fetch(url, {
+        headers: { 'User-Agent': 'SSA-migration/1.0 (read-only export)' },
+        redirect: 'follow',
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return await r.text();
+    } catch (e) {
+      if (attempt === retries) throw e;
+      console.warn(`  retry ${attempt}/${retries} for ${url}: ${e.message}`);
+      await sleep(800 * attempt);
+    }
+  }
+}
+
+/** Strip WPBakery / WP shortcodes and convert basic HTML to Markdown. */
+function htmlToMarkdown(html) {
+  let s = html;
+  // Remove WPBakery shortcodes entirely (including nested via repeat).
+  // Shortcodes look like [vc_row ...]...[/vc_row] or self-closing [vc_xxx /].
+  for (let i = 0; i < 6; i++) {
+    s = s.replace(/\[\/?vc_\w+[^\]]*\]/g, '');
+    s = s.replace(/\[\/?gdlr_\w+[^\]]*\]/g, '');
+  }
+  // Generic remaining shortcodes [foo]...[/foo] or [foo bar="x" /] -> drop tags, keep content
+  s = s.replace(/\[\/?[a-z_]+[^\]]*\]/gi, '');
+
+  // Decode common HTML entities WP emits.
+  s = s
+    .replace(/&amp;/g, '&')
+    .replace(/&#8217;|&rsquo;/g, "'")
+    .replace(/&#8220;|&ldquo;/g, '"')
+    .replace(/&#8221;|&rdquo;/g, '"')
+    .replace(/&#8211;|&ndash;/g, '–')
+    .replace(/&#8212;|&mdash;/g, '—')
+    .replace(/&#8230;|&hellip;/g, '…')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#038;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
+
+  // Headings
+  s = s.replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, (_, t) => `\n# ${stripTags(t)}\n`);
+  s = s.replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, (_, t) => `\n## ${stripTags(t)}\n`);
+  s = s.replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, (_, t) => `\n### ${stripTags(t)}\n`);
+  s = s.replace(/<h4[^>]*>([\s\S]*?)<\/h4>/gi, (_, t) => `\n#### ${stripTags(t)}\n`);
+
+  // Bold / italic / links
+  s = s.replace(/<(strong|b)[^>]*>([\s\S]*?)<\/\1>/gi, (_, __, t) => `**${stripTags(t)}**`);
+  s = s.replace(/<(em|i)[^>]*>([\s\S]*?)<\/\1>/gi, (_, __, t) => `*${stripTags(t)}*`);
+  s = s.replace(/<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href, t) => `[${stripTags(t)}](${href})`);
+
+  // List items
+  s = s.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_, t) => `- ${stripTags(t).trim()}\n`);
+
+  // Block-level breaks
+  s = s.replace(/<p[^>]*>/gi, '\n');
+  s = s.replace(/<\/p>/gi, '\n');
+  s = s.replace(/<br\s*\/?>/gi, '\n');
+  s = s.replace(/<hr\s*\/?>/gi, '\n---\n');
+
+  // Drop any remaining tags.
+  s = stripTags(s);
+
+  // Tidy whitespace.
+  s = s
+    .replace(/\r\n/g, '\n')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  return s;
+}
+
+function stripTags(s) {
+  return s.replace(/<[^>]+>/g, '');
+}
+
+function sqlString(s) {
+  if (s == null) return 'NULL';
+  return "'" + String(s).replace(/'/g, "''") + "'";
+}
+
+function slugify(s) {
+  return s
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+
+/** Detect the job-ad posts ("Position: ...") so they can be skipped. */
+function isJobAd(post) {
+  return /^Position:/i.test(post.title.rendered);
+}
+
+// ---------- Articles via REST API ----------
+async function exportArticles() {
+  console.log('\n——— ARTICLES (WP REST API, public) ———');
+  const raw = await fetchText(
+    `${WP_ORIGIN}/wp-json/wp/v2/posts?status=publish&per_page=100&_embed`
+  );
+  const posts = JSON.parse(raw);
+  console.log(`  fetched ${posts.length} published posts`);
+
+  const skippedJobs = posts.filter(isJobAd);
+  if (skippedJobs.length) {
+    console.log(`  ${skippedJobs.length} job-ad post(s) found (skipped${INCLUDE_JOBS ? ' -> INCLUDED via --include-jobs' : ''}):`);
+    skippedJobs.forEach((p) => console.log(`     - [${p.date.slice(0, 10)}] ${stripTags(p.title.rendered).slice(0, 60)}`));
+  }
+
+  const articles = posts
+    .filter((p) => INCLUDE_JOBS || !isJobAd(p))
+    .map((p) => {
+      const title = stripTags(p.title.rendered).trim();
+      const slug = p.slug;
+      const bodyMd = htmlToMarkdown(p.content.rendered);
+      const excerpt = stripTags(p.excerpt.rendered).trim().slice(0, 280);
+      // Featured image (if any) from _embedded.
+      let coverKey = null;
+      try {
+        const media = p._embedded?.['wp:featuredmedia']?.[0]?.source_url;
+        if (media) coverKey = `articles/${slug}/cover.${media.split('.').pop().split('?')[0]}`;
+      } catch {
+        /* no media */
+      }
+      return {
+        slug,
+        title,
+        category: 'General',
+        excerpt,
+        body_md: bodyMd,
+        cover_key: coverKey,
+        author: null,
+        status: 'published',
+        featured: 0,
+        published_at: p.date.replace('T', ' ').slice(0, 19),
+      };
+    });
+
+  console.log(`  -> ${articles.length} article(s) to seed`);
+  if (!articles.length) return { rows: [], inserts: [], type: 'articles' };
+
+  // Write per-article Markdown (handy for review).
+  if (WRITE_MD && !DRY_RUN) {
+    await mkdir(ARTICLES_MD_DIR, { recursive: true });
+    for (const a of articles) {
+      const fm = `---\ntitle: ${JSON.stringify(a.title)}\nslug: ${a.slug}\ncategory: ${a.category}\npublished_at: ${a.published_at}\nstatus: ${a.status}\n---\n\n`;
+      await writeFile(join(ARTICLES_MD_DIR, `${a.slug}.md`), fm + a.body_md, 'utf8');
+    }
+    console.log(`  wrote ${articles.length} .md files to ${ARTICLES_MD_DIR}`);
+  }
+
+  const inserts = articles.map(
+    (a) =>
+      `INSERT INTO articles (slug, title, category, excerpt, body_md, cover_key, author, status, featured, source, published_at, updated_at) VALUES (${sqlString(
+        a.slug
+      )}, ${sqlString(a.title)}, ${sqlString(a.category)}, ${sqlString(a.excerpt)}, ${sqlString(
+        a.body_md
+      )}, ${sqlString(a.cover_key)}, ${sqlString(a.author)}, ${sqlString(a.status)}, ${a.featured}, 'sharepoint_import', ${sqlString(
+        a.published_at
+      )}, datetime('now')) ON CONFLICT(slug) DO UPDATE SET title=excluded.title, body_md=excluded.body_md, excerpt=excluded.excerpt, updated_at=datetime('now');`
+  );
+
+  return { rows: articles, inserts, type: 'articles' };
+}
+
+// ---------- Team via HTML scraping ----------
+async function exportTeam() {
+  console.log('\n——— TEAM (HTML scrape, public) ———');
+  const all = [];
+  for (const { group, url } of TEAM_PAGES) {
+    const html = await fetchText(url);
+    const spammy = /mom4d|damputrea|toto slot/i.test(html);
+    if (spammy) {
+      console.warn(`  ⚠️  ${group} page returned spam-injected content — SKIPPING (re-run later)`);
+      continue;
+    }
+    // Match <h4>Name</h4> <h5>Designation</h5> pairs.
+    const pairs = [
+      ...html.matchAll(/<h4[^>]*>([\s\S]*?)<\/h4>\s*<h5[^>]*>([\s\S]*?)<\/h5>/gi),
+    ]
+      .map(([_, name, designation]) => [
+        stripTags(name).replace(/&#\d+;/g, '').trim(),
+        stripTags(designation).replace(/&#\d+;/g, '').trim(),
+      ])
+      .filter(([n]) => n && !/^our (team|publications)/i.test(n));
+
+    pairs.forEach(([name, designation], i) => {
+      all.push({
+        slug: slugify(name),
+        name,
+        designation,
+        group_key: group,
+        sort_order: i + 1,
+      });
+    });
+    console.log(`  ${group}: ${pairs.length} member(s)${spammy ? ' [SPAM - skipped]' : ''}`);
+  }
+
+  // De-dup slugs across groups (e.g. two "Mohammed Ali").
+  const seen = new Map();
+  for (const m of all) {
+    let s = m.slug;
+    let n = 2;
+    while (seen.has(s) && seen.get(s) !== m.name) s = `${m.slug}-${n++}`;
+    seen.set(s, m.name);
+    m.slug = s;
+  }
+
+  console.log(`  -> ${all.length} team member(s) to seed`);
+
+  const inserts = all.map(
+    (m) =>
+      `INSERT INTO team_members (slug, name, designation, group_key, sort_order, active, source, updated_at) VALUES (${sqlString(
+        m.slug
+      )}, ${sqlString(m.name)}, ${sqlString(m.designation)}, ${sqlString(m.group_key)}, ${m.sort_order}, 1, 'sharepoint_import', datetime('now')) ON CONFLICT(slug) DO UPDATE SET name=excluded.name, designation=excluded.designation, updated_at=datetime('now');`
+  );
+
+  return { rows: all, inserts, type: 'team' };
+}
+
+// ---------- Main ----------
+async function main() {
+  console.log('Sadat Sarwat — WordPress export (READ-ONLY)');
+  console.log(`mode: ${DRY_RUN ? 'DRY RUN (no files written)' : 'write'} | only: ${ONLY || 'all'}\n`);
+
+  const results = [];
+  if (!ONLY || ONLY === 'articles') results.push(await exportArticles());
+  if (!ONLY || ONLY === 'team') results.push(await exportTeam());
+
+  const totalInserts = results.flatMap((r) => r.inserts);
+  console.log(`\n——— TOTAL: ${totalInserts.length} INSERT statement(s) ———`);
+
+  if (DRY_RUN) {
+    console.log('(dry run — no files written)');
+    return;
+  }
+
+  const header = `-- Auto-generated by scripts/export-from-wp.mjs
+-- Source: ${WP_ORIGIN} (public read-only fetch on ${new Date().toISOString()})
+-- Review this file, then apply with:
+--   wrangler d1 execute law-db --local --file=scripts/out/seed-from-wp.sql
+--   wrangler d1 execute law-db --remote --file=scripts/out/seed-from-wp.sql
+-- (Use --local first to preview on local D1; only push --remote once you're happy.)
+
+`;
+
+  await mkdir(OUT_DIR, { recursive: true });
+  await writeFile(SEED_SQL, header + totalInserts.join('\n\n') + '\n', 'utf8');
+  console.log(`\n✓ wrote ${SEED_SQL}`);
+  console.log('\nNEXT STEPS');
+  console.log('  1. Open scripts/out/seed-from-wp.sql and review the rows.');
+  console.log('  2. Apply to LOCAL D1 first:  wrangler d1 execute law-db --local --file=scripts/out/seed-from-wp.sql');
+  console.log('  3. Sanity-check, then apply to remote: wrangler d1 execute law-db --remote --file=scripts/out/seed-from-wp.sql');
+}
+
+main().catch((e) => {
+  console.error('\n✗ export failed:', e);
+  process.exit(1);
+});

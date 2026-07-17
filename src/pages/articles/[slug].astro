@@ -1,0 +1,206 @@
+---
+/**
+ * Article detail — SSR, reads one published article from D1 by slug.
+ * Returns 404 (Astro.redirect) if the slug isn't a published article.
+ */
+import Base from '../../layouts/Base.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { getPublishedArticle, listPublishedArticles } from '../../lib/db';
+import { getDb } from '../../lib/bindings';
+import { renderMarkdown, formatDate } from '../../lib/markdown';
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+const db = getDb();
+
+const article = slug ? await getPublishedArticle(db, slug) : undefined;
+
+// If not found, return a real 404.
+if (!article) {
+  return Astro.redirect('/404');
+}
+
+// Related: up to 2 other published articles in the same category.
+const sameCategory = (await listPublishedArticles(db))
+  .filter((a) => a.slug !== article.slug && a.category === article.category)
+  .slice(0, 2);
+
+const bodyHtml = renderMarkdown(article.body_md);
+---
+
+<Base title={article.title} description={article.excerpt ?? undefined} image={article.cover_key ?? undefined}>
+  <article>
+    <!-- Header -->
+    <section class="section section--navy article-hero">
+      <div class="container">
+        {article.category && <p class="eyebrow article-eyebrow">{article.category}</p>}
+        <h1>{article.title}</h1>
+        <div class="article-byline">
+          {article.published_at && (
+            <time datetime={article.published_at}>{formatDate(article.published_at)}</time>
+          )}
+          {article.author && <span>· {article.author}</span>}
+        </div>
+      </div>
+    </section>
+
+    <!-- Body -->
+    <section class="section">
+      <div class="container container-narrow article-body">
+        {article.excerpt && <p class="article-lead">{article.excerpt}</p>}
+        <div class="prose" set:html={bodyHtml} />
+      </div>
+    </section>
+
+    <!-- Related -->
+    {sameCategory.length > 0 && (
+      <section class="section section--cream">
+        <div class="container">
+          <h2 class="related-title">Related reading</h2>
+          <div class="related-grid">
+            {sameCategory.map((r) => (
+              <a href={`/articles/${r.slug}`} class="related-card">
+                <span class="related-date">{formatDate(r.published_at)}</span>
+                <h3>{r.title}</h3>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+  </article>
+
+  <CtaBand />
+</Base>
+
+<style>
+  .article-hero {
+    padding-block: var(--space-8) var(--space-7);
+  }
+  .article-eyebrow {
+    color: var(--gold-400);
+    margin-bottom: var(--space-3);
+  }
+  .article-hero h1 {
+    color: var(--paper);
+    font-size: var(--fs-3xl);
+    max-width: 22ch;
+    margin-bottom: var(--space-3);
+  }
+  .article-byline {
+    font-size: var(--fs-sm);
+    color: rgba(247, 244, 239, 0.7);
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .article-body {
+    max-width: 760px;
+  }
+
+  .article-lead {
+    font-family: var(--font-display);
+    font-size: var(--fs-xl);
+    color: var(--navy-700);
+    line-height: 1.4;
+    margin-bottom: var(--space-6);
+    padding-bottom: var(--space-6);
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* Prose styling for rendered Markdown */
+  .prose :global(p) {
+    margin-bottom: var(--space-4);
+    color: var(--text-soft);
+    line-height: 1.8;
+  }
+
+  .prose :global(h2) {
+    font-size: var(--fs-xl);
+    margin-top: var(--space-7);
+    margin-bottom: var(--space-3);
+  }
+
+  .prose :global(h3) {
+    font-size: var(--fs-lg);
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-2);
+  }
+
+  .prose :global(ul) {
+    margin-bottom: var(--space-4);
+    padding-left: var(--space-5);
+  }
+
+  .prose :global(li) {
+    list-style: disc;
+    margin-bottom: var(--space-2);
+    color: var(--text-soft);
+  }
+
+  .prose :global(blockquote) {
+    border-left: 3px solid var(--gold-500);
+    padding-left: var(--space-4);
+    margin: var(--space-5) 0;
+    font-style: italic;
+    color: var(--text-soft);
+  }
+
+  .prose :global(hr) {
+    border: none;
+    border-top: 1px solid var(--line);
+    margin: var(--space-6) 0;
+  }
+
+  .prose :global(a) {
+    color: var(--navy-700);
+    text-decoration: underline;
+    text-decoration-color: var(--gold-500);
+  }
+
+  .prose :global(code) {
+    background: var(--ivory);
+    padding: 0.15em 0.4em;
+    border-radius: var(--radius-sm);
+    font-size: 0.9em;
+  }
+
+  /* Related */
+  .related-title {
+    font-size: var(--fs-xl);
+    margin-bottom: var(--space-5);
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .related-card {
+    display: block;
+    padding: var(--space-5);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    transition: border-color var(--transition), transform var(--transition);
+  }
+
+  .related-card:hover {
+    border-color: var(--gold-400);
+    transform: translateY(-2px);
+  }
+
+  .related-date {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .related-card h3 {
+    font-size: var(--fs-md);
+    margin-top: var(--space-2);
+  }
+</style>

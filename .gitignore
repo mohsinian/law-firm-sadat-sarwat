@@ -40,5 +40,5 @@ Thumbs.db
 *.sqlite-journal
 .mf/
 
-# ─── Astro generated types (v7 lives under .astro/, this is a safety net) ───
-src/env.d.ts
+# ─── Generated WordPress export output ───
+scripts/out/

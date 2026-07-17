@@ -13,7 +13,8 @@
     {
       "binding": "DB",
       "database_name": "law-db",
-      "database_id": "REPLACE_WITH_D1_ID"
+      "database_id": "REPLACE_WITH_D1_ID",
+      "migrations_dir": "./migrations"
     }
   ],
   "r2_buckets": [

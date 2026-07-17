@@ -1,13 +1,20 @@
 ---
 /**
- * Articles index — STUB for Phase 1.
- * Phase 2 replaces this with SSR reading from D1 (articles table).
+ * Articles index — SSR, reads published articles from D1.
+ * Content is live: saving a new article in the admin makes it appear here within
+ * the edge cache window (s-maxage=60). No rebuild needed.
  */
 import Base from '../../layouts/Base.astro';
 import CtaBand from '../../components/CtaBand.astro';
+import { listPublishedArticles } from '../../lib/db';
+import { getDb } from '../../lib/bindings';
+import { formatDate } from '../../lib/markdown';
 
-// Phase 2 will: const articles = await db.all('SELECT * FROM articles WHERE status = "published" ORDER BY published_at DESC');
-const placeholder = true; // until D1 is wired
+// SSR — opt out of prerender so the page reads D1 on every request.
+export const prerender = false;
+
+const db = getDb();
+const articles = await listPublishedArticles(db);
 ---
 
 <Base
@@ -28,19 +35,28 @@ const placeholder = true; // until D1 is wired
   <section class="section">
     <div class="container">
       {
-        placeholder ? (
+        articles.length === 0 ? (
           <div class="empty-state">
             <p class="empty-icon" aria-hidden="true">§</p>
-            <h2>Articles are coming soon</h2>
-            <p>
-              We're preparing our publications library. In the meantime, the existing articles
-              from the previous site will be migrated here as part of the rewrite.
-            </p>
-            <a href="/" class="btn btn--ghost">Back to home</a>
+            <h2>No articles published yet</h2>
+            <p>Once articles are added via the admin or imported, they'll appear here.</p>
           </div>
         ) : (
-          // Phase 2: article grid here
-          <p>Article grid renders here once D1 is wired.</p>
+          <div class="article-list">
+            {articles.map((a) => (
+              <article class="article-item">
+                <a href={`/articles/${a.slug}`} class="article-item-link">
+                  <div class="article-meta">
+                    <time datetime={a.published_at ?? undefined}>{formatDate(a.published_at)}</time>
+                    {a.category && <span class="article-cat">{a.category}</span>}
+                  </div>
+                  <h2 class="article-title">{a.title}</h2>
+                  {a.excerpt && <p class="article-excerpt">{a.excerpt}</p>}
+                  <span class="article-readmore">Read article →</span>
+                </a>
+              </article>
+            ))}
+          </div>
         )
       }
     </div>
@@ -63,27 +79,78 @@ const placeholder = true; // until D1 is wired
     font-size: var(--fs-md);
   }
 
+  .article-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .article-item {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .article-item:first-child {
+    border-top: 1px solid var(--line);
+  }
+
+  .article-item-link {
+    display: block;
+    padding: var(--space-6) 0;
+    transition: padding-left var(--transition);
+  }
+
+  .article-item-link:hover {
+    padding-left: var(--space-3);
+  }
+
+  .article-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-2);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .article-cat {
+    color: var(--gold-500);
+    font-weight: 600;
+  }
+
+  .article-title {
+    font-size: var(--fs-xl);
+    margin-bottom: var(--space-2);
+    transition: color var(--transition);
+  }
+
+  .article-item-link:hover .article-title {
+    color: var(--navy-700);
+  }
+
+  .article-excerpt {
+    color: var(--text-soft);
+    font-size: var(--fs-sm);
+    margin-bottom: var(--space-3);
+  }
+
+  .article-readmore {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--gold-500);
+  }
+
   .empty-state {
     text-align: center;
     max-width: 480px;
     margin-inline: auto;
     padding: var(--space-8) var(--space-5);
   }
-
   .empty-icon {
     font-family: var(--font-display);
     font-size: 4rem;
     color: var(--gold-500);
     line-height: 1;
     margin-bottom: var(--space-4);
-  }
-
-  .empty-state h2 {
-    margin-bottom: var(--space-3);
-  }
-
-  .empty-state p {
-    color: var(--text-soft);
-    margin-bottom: var(--space-5);
   }
 </style>
