@@ -1,0 +1,236 @@
+---
+/**
+ * Shared <style> block for the article + team editor pages.
+ *
+ * Astro scopes styles per-component, and the editor markup lives in Preact
+ * islands (rendered outside Astro's scoping), so these rules are intentionally
+ * global (`is:global`). Keeping them in one component avoids duplicating ~150
+ * lines across new.astro and edit/[id].astro.
+ */
+---
+<style is:global>
+  .editor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .editor-error {
+    background: #fbeae7;
+    color: #c0392b;
+    border: 1px solid #f5c2bd;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-sm);
+  }
+  .editor-ok {
+    background: #d3f9d8;
+    color: #2b8a3e;
+    border: 1px solid #b2f2bb;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-sm);
+  }
+
+  .editor-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .editor-main,
+  .editor-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .field label,
+  .label-text {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text-soft);
+  }
+
+  .input {
+    width: 100%;
+    padding: var(--space-3);
+    background: var(--paper);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    color: var(--ink-900);
+    font-size: var(--fs-sm);
+    transition: border-color var(--transition);
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--gold-500);
+  }
+  .input--title {
+    font-family: var(--font-display);
+    font-size: var(--fs-xl);
+    font-weight: 600;
+  }
+  .input--mono {
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: var(--fs-xs);
+    line-height: 1.6;
+  }
+  .input--body {
+    min-height: 420px;
+    resize: vertical;
+  }
+
+  .hint {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+  }
+  .hint code {
+    background: var(--cream);
+    padding: 0 0.3em;
+    border-radius: 3px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: inline-flex;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    align-self: flex-start;
+  }
+  .tab {
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--text-soft);
+    background: var(--paper);
+  }
+  .tab.is-active {
+    background: var(--navy-800);
+    color: var(--paper);
+  }
+
+  /* Preview pane — mirrors public prose styles (see articles/[slug].astro) */
+  .preview-pane {
+    min-height: 420px;
+    padding: var(--space-5);
+    background: var(--paper);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    overflow: auto;
+  }
+  .preview-loading,
+  .preview-empty {
+    color: var(--text-muted);
+    font-style: italic;
+  }
+  .preview-pane .prose p {
+    margin-bottom: var(--space-4);
+    color: var(--text-soft);
+    line-height: 1.8;
+  }
+  .preview-pane .prose h2 {
+    font-size: var(--fs-xl);
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-3);
+  }
+  .preview-pane .prose h3 {
+    font-size: var(--fs-lg);
+    margin-top: var(--space-5);
+    margin-bottom: var(--space-2);
+  }
+  .preview-pane .prose ul {
+    padding-left: var(--space-5);
+    margin-bottom: var(--space-4);
+  }
+  .preview-pane .prose li {
+    list-style: disc;
+    margin-bottom: var(--space-2);
+    color: var(--text-soft);
+  }
+  .preview-pane .prose blockquote {
+    border-left: 3px solid var(--gold-500);
+    padding-left: var(--space-4);
+    margin: var(--space-4) 0;
+    font-style: italic;
+    color: var(--text-soft);
+  }
+  .preview-pane .prose a {
+    color: var(--navy-700);
+    text-decoration: underline;
+    text-decoration-color: var(--gold-500);
+  }
+  .preview-pane .prose code {
+    background: var(--ivory);
+    padding: 0.15em 0.4em;
+    border-radius: var(--radius-sm);
+    font-size: 0.9em;
+  }
+  .preview-error {
+    color: #c0392b;
+  }
+
+  /* Sidebar cards */
+  .side-card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: var(--space-4);
+  }
+  .side-card h3 {
+    font-size: var(--fs-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: var(--space-3);
+  }
+  .action-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .side-status {
+    margin-top: var(--space-3);
+    font-size: var(--fs-sm);
+    color: var(--text-soft);
+  }
+
+  .cover-preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+  .cover-preview img {
+    width: 100%;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  .upload-btn {
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fs-sm);
+    color: var(--text-soft);
+  }
+
+  @media (max-width: 900px) {
+    .editor-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

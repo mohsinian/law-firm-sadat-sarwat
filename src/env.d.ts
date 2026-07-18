@@ -23,7 +23,14 @@ interface RuntimeEnv {
   M365_CLIENT_SECRET?: string;
   SHAREPOINT_SITE_ID?: string;
   SHAREPOINT_DRIVE_ID?: string;
+
+  // Cloudflare Access (admin auth) — Phase 3
+  // When both CF_ACCESS_AUD and CF_ACCESS_TEAM_DOMAIN are set, the admin enforces
+  // CF Access JWT verification. When unset (local dev), auth is bypassed.
   CF_ACCESS_AUD?: string;
+  CF_ACCESS_TEAM_DOMAIN?: string;
+  // HMAC secret for CSRF tokens (dev fallback only; in prod CF_ACCESS_AUD is used).
+  CSRF_SECRET?: string;
 }
 
 declare namespace App {
@@ -33,5 +40,9 @@ declare namespace App {
       context: ExecutionContext;
       cf: IncomingRequestCfProperties;
     };
+    /** Set by middleware on /admin/* — the signed-in CF Access user (undefined in dev bypass). */
+    adminUser?: { email: string; name?: string };
+    /** Set by middleware on /admin/* GETs — the CSRF token to render into forms. */
+    csrfToken?: string;
   }
 }

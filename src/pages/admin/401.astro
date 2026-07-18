@@ -1,0 +1,87 @@
+---
+/**
+ * /admin/401 — friendly "must sign in" page.
+ *
+ * Reached when an unauthenticated request hits `/admin/*`. In production the
+ * Cloudflare Access policy in front of `/admin/*` intercepts first, sending the
+ * visitor through the Access sign-in flow — so this page only renders in edge
+ * cases (misconfigured Access, or direct hits that slip past). In dev it's never
+ * shown because auth is bypassed.
+ */
+import '../../styles/global.css';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Sign in required — Sadat Sarwat Admin</title>
+  </head>
+  <body class="signin-body">
+    <main class="signin-card">
+      <span class="brand-mark">SSA</span>
+      <h1>Sign in required</h1>
+      <p>
+        The admin console is protected by Cloudflare Access. You'll be redirected
+        there automatically. If you weren't, sign in below and try again.
+      </p>
+      <a href="/admin" class="btn btn--primary">Continue to admin</a>
+      <a href="/" class="signin-home">← Back to website</a>
+    </main>
+  </body>
+</html>
+
+<style>
+  .signin-body {
+    background: var(--navy-900);
+    color: var(--ivory);
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: var(--space-5);
+    font-family: var(--font-body);
+  }
+  .signin-card {
+    background: var(--paper);
+    color: var(--ink-900);
+    padding: var(--space-8);
+    border-radius: var(--radius-lg);
+    max-width: 440px;
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+  }
+  .signin-card .brand-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    background: var(--navy-800);
+    color: var(--gold-500);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.3rem;
+    border-radius: var(--radius-sm);
+    margin-bottom: var(--space-5);
+  }
+  .signin-card h1 {
+    font-size: var(--fs-2xl);
+    margin-bottom: var(--space-3);
+  }
+  .signin-card p {
+    color: var(--text-soft);
+    margin-bottom: var(--space-5);
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+  }
+  .signin-card .btn {
+    display: inline-block;
+    margin-bottom: var(--space-4);
+  }
+  .signin-home {
+    display: block;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
+</style>

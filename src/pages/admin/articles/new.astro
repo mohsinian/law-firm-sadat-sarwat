@@ -1,0 +1,40 @@
+---
+/**
+ * Admin — New article (`/admin/articles/new`).
+ * Renders the ArticleEditor island with an empty initial state.
+ */
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import EditorStyles from '../../../components/admin/EditorStyles.astro';
+import ArticleEditor from '../../../components/admin/ArticleEditor.tsx';
+
+export const prerender = false;
+
+const initial = {
+  slug: '',
+  title: '',
+  category: null,
+  excerpt: null,
+  body_md: '',
+  cover_key: null,
+  author: null,
+  status: 'draft' as const,
+  featured: 0,
+  published_at: null,
+};
+---
+
+<AdminLayout title="New article" active="articles">
+  <p class="back-link"><a href="/admin/articles">← Back to articles</a></p>
+  <ArticleEditor initial={initial} isNew={true} client:load />
+  <EditorStyles />
+</AdminLayout>
+
+<style>
+  .back-link {
+    margin-bottom: var(--space-4);
+    font-size: var(--fs-sm);
+  }
+  .back-link a {
+    color: var(--text-muted);
+  }
+</style>

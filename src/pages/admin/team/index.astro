@@ -1,0 +1,163 @@
+---
+/**
+ * Admin — Team list (`/admin/team`).
+ * Lists every member grouped by Partners / Associates / Staffs, including inactive
+ * ones (flagged). Inline edit links; "Add" per section.
+ */
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getDb } from '../../../lib/bindings';
+import { listAllTeamGrouped } from '../../../lib/admin-db';
+import type { TeamGroup, TeamMemberRow } from '../../../lib/db';
+
+export const prerender = false;
+
+const db = getDb();
+const groups = await listAllTeamGrouped(db);
+
+const sectionMeta: { key: TeamGroup; title: string }[] = [
+  { key: 'partners', title: 'Partners' },
+  { key: 'associates', title: 'Associates & Interns' },
+  { key: 'staffs', title: 'Professional Staff' },
+];
+
+const photoUrl = (key: string | null) => (key ? `/media/${key}` : null);
+const initials = (name: string) =>
+  name.split(/\s+/).map((n) => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+---
+
+<AdminLayout title="Team" active="team">
+  <div class="admin-toolbar">
+    <p class="hint">All members, grouped by section. Inactive members are shown faded.</p>
+    <a href="/admin/team/new" class="btn-admin btn-admin--primary">+ New member</a>
+  </div>
+
+  {sectionMeta.map(({ key, title }) => (
+    <section class="team-section">
+      <header class="team-section-head">
+        <h2>{title}</h2>
+        <span class="count">{groups[key].length}</span>
+      </header>
+
+      {groups[key].length === 0 ? (
+        <p class="empty-note">No members in this section yet.</p>
+      ) : (
+        <ul class="member-grid">
+          {groups[key].map((m: TeamMemberRow) => (
+            <li class={`member-card ${m.active === 0 ? 'is-inactive' : ''}`}>
+              <div class="member-photo" aria-hidden="true">
+                {photoUrl(m.photo_key) ? (
+                  <img src={photoUrl(m.photo_key)!} alt={m.name} loading="lazy" />
+                ) : (
+                  <span class="member-initials">{initials(m.name)}</span>
+                )}
+              </div>
+              <div class="member-info">
+                <div class="member-name">{m.name}</div>
+                <div class="member-designation">{m.designation}</div>
+                <div class="member-meta">
+                  {m.active === 0 && <span class="badge badge--archived">Inactive</span>}
+                  <span class="dim">order: {m.sort_order}</span>
+                </div>
+              </div>
+              <a href={`/admin/team/edit/${m.id}`} class="btn-admin btn-admin--ghost">Edit</a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  ))}
+</AdminLayout>
+
+<style>
+  .hint {
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+  }
+  .team-section {
+    margin-bottom: var(--space-6);
+  }
+  .team-section-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--line);
+  }
+  .team-section-head h2 {
+    font-size: var(--fs-lg);
+    margin: 0;
+  }
+  .count {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
+  .empty-note {
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    padding: var(--space-3) 0;
+  }
+
+  .member-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--space-3);
+  }
+  .member-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: var(--space-3);
+    transition: border-color var(--transition);
+  }
+  .member-card:hover {
+    border-color: var(--gold-400);
+  }
+  .member-card.is-inactive {
+    opacity: 0.6;
+  }
+  .member-photo {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--navy-700), var(--navy-800));
+    display: grid;
+    place-items: center;
+    color: var(--gold-500);
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+  .member-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .member-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .member-name {
+    font-weight: 600;
+    color: var(--navy-800);
+    font-size: var(--fs-sm);
+  }
+  .member-designation {
+    font-size: var(--fs-xs);
+    color: var(--gold-500);
+    margin-bottom: var(--space-1);
+  }
+  .member-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .dim {
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
+  }
+</style>

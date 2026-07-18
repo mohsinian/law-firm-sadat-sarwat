@@ -1,0 +1,109 @@
+---
+/**
+ * Admin — Messages (`/admin/messages`).
+ *
+ * Read-only view of `contact_submissions`. Mark-read / archive / reply actions
+ * arrive with Phase 4 (which builds the /api/contact endpoint that populates
+ * this table and adds the admin mutations). For now we display what's there and
+ * offer a click-to-reply mailto: link.
+ */
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDb } from '../../lib/bindings';
+import { listRecentSubmissions } from '../../lib/db';
+import { formatDate } from '../../lib/markdown';
+
+export const prerender = false;
+
+const db = getDb();
+const submissions = await listRecentSubmissions(db, 100);
+
+const badgeClass = (status: string) =>
+  status === 'new' ? 'badge badge--new' : status === 'read' ? 'badge badge--read' : 'badge badge--archived';
+---
+
+<AdminLayout title="Messages" active="messages">
+  <div class="admin-toolbar">
+    <p class="hint">
+      Inbound contact submissions. Read-only for now — mark-read & reply land in Phase 4
+      alongside the contact-form endpoint.
+    </p>
+  </div>
+
+  {submissions.length === 0 ? (
+    <div class="admin-empty">
+      <p>No messages yet.</p>
+      <p class="dim">Submissions from the contact form will appear here.</p>
+    </div>
+  ) : (
+    <table class="admin-table messages-table">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>From</th>
+          <th>Subject</th>
+          <th>Received</th>
+          <th aria-label="actions"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {submissions.map((s) => (
+          <tr>
+            <td><span class={badgeClass(s.status)}>{s.status}</span></td>
+            <td>
+              <div class="from-name">{s.name ?? '(no name)'}</div>
+              <div class="from-email dim">{s.email ?? '—'}</div>
+              {s.phone && <div class="from-phone dim">{s.phone}</div>}
+            </td>
+            <td class="msg-cell">
+              {s.subject && <div class="msg-subject">{s.subject}</div>}
+              <div class="msg-preview">{s.message}</div>
+            </td>
+            <td class="dim">{formatDate(s.created_at)}</td>
+            <td>
+              {s.email && (
+                <a
+                  href={`mailto:${s.email}?subject=Re: ${encodeURIComponent(s.subject || 'Your enquiry')}`}
+                  class="btn-admin btn-admin--ghost"
+                >
+                  Reply ↗
+                </a>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+</AdminLayout>
+
+<style>
+  .hint {
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    max-width: 60ch;
+  }
+  .dim {
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
+  }
+  .from-name {
+    font-weight: 600;
+    color: var(--navy-800);
+  }
+  .msg-cell {
+    max-width: 460px;
+  }
+  .msg-subject {
+    font-weight: 500;
+    color: var(--navy-800);
+    margin-bottom: 2px;
+  }
+  .msg-preview {
+    color: var(--text-soft);
+    font-size: var(--fs-sm);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+</style>

@@ -1,0 +1,36 @@
+---
+/**
+ * Admin — New team member (`/admin/team/new`).
+ */
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import EditorStyles from '../../../components/admin/EditorStyles.astro';
+import MemberEditor from '../../../components/admin/MemberEditor.tsx';
+
+export const prerender = false;
+
+const initial = {
+  slug: '',
+  name: '',
+  designation: '',
+  group_key: 'associates' as const,
+  photo_key: null,
+  sort_order: 0,
+  active: 1,
+};
+---
+
+<AdminLayout title="New team member" active="team">
+  <p class="back-link"><a href="/admin/team">← Back to team</a></p>
+  <MemberEditor initial={initial} isNew={true} client:load />
+  <EditorStyles />
+</AdminLayout>
+
+<style>
+  .back-link {
+    margin-bottom: var(--space-4);
+    font-size: var(--fs-sm);
+  }
+  .back-link a {
+    color: var(--text-muted);
+  }
+</style>

@@ -85,6 +85,213 @@ async function fetchText(url, retries = 3) {
   }
 }
 
+/**
+ * Remove a block-level element matched by `openRe`, including its balanced
+ * closing tag. The libero theme wraps chrome (title pull-quote, author byline,
+ * social-share buttons) in named <blockquote>/<div> blocks whose *content* is
+ * nested HTML — so we can't regex just the tag. We scan for the matching close
+ * tag accounting for nesting depth of the same tag name.
+ *
+ * Returns the input with all such blocks removed (content + tags).
+ */
+function removeBalancedBlock(html, openRe, tagName) {
+  const open = `<${tagName}`;
+  const close = `</${tagName}`;
+  const closeEnd = `</${tagName}>`;
+  let out = '';
+  let i = 0;
+  while (i < html.length) {
+    const m = openRe.exec(html.slice(i));
+    if (!m) {
+      out += html.slice(i);
+      break;
+    }
+    // Emit anything before the match.
+    out += html.slice(i, i + m.index);
+    const tagStart = i + m.index;
+    // Find the end of this opening tag (the first '>').
+    const tagOpenEnd = html.indexOf('>', tagStart);
+    if (tagOpenEnd === -1) {
+      // Malformed; keep as-is and bail.
+      out += html.slice(tagStart);
+      break;
+    }
+    // Self-closing? (e.g. <div ... />) — rare for these blocks, but handle it.
+    if (html[tagOpenEnd - 1] === '/') {
+      i = tagOpenEnd + 1;
+      continue;
+    }
+    // Walk forward counting nesting depth of `tagName`.
+    let depth = 1;
+    let j = tagOpenEnd + 1;
+    while (depth > 0 && j < html.length) {
+      const nextOpen = html.indexOf(open, j);
+      const nextClose = html.indexOf(close, j);
+      if (nextClose === -1) {
+        // Unbalanced — bail, keep rest.
+        out += html.slice(tagStart);
+        return out;
+      }
+      if (nextOpen !== -1 && nextOpen < nextClose) {
+        depth += 1;
+        j = nextOpen + open.length;
+      } else {
+        depth -= 1;
+        j = nextClose + closeEnd.length;
+      }
+    }
+    // j now points past the matching close tag — drop [tagStart, j).
+    i = j;
+  }
+  return out;
+}
+
+/**
+ * Strip the libero/WPBakery single-post chrome from raw content.rendered HTML.
+ *
+ * The theme injects, into the post body itself:
+ *   - <blockquote class="mkd-blockquote-shortcode"> … <h2 class="mkd-blockquote-text">
+ *     duplicating the article title as an opening pull-quote.
+ *   - <div class="mkd-iwt …"> author-byline block ("Author : Name").
+ *   - <p>Share this Article</p> + <div class="mkd-social-share-holder …"> social buttons.
+ *   - "Contact Us" link + "Find Here More Articles" related-posts list.
+ *
+ * None of this belongs in the migrated body. We remove the named blocks
+ * structurally, then truncate the tail at the first known footer marker to
+ * catch any related-posts HTML that lacks a distinctive wrapper class.
+ *
+ * `post` is passed so we can extract the author name before dropping the
+ * byline block. Returns { html, author }.
+ */
+function stripPostChrome(rawHtml, post) {
+  let html = rawHtml;
+  let author = null;
+
+  // ---- Author byline ----
+  // The byline lives in a <div class="mkd-iwt …"> … <h5>…<a href="/author-slug/">Author : Name</a>
+  const bylineRe = /<h5[^>]*>\s*<a[^>]*href="[^"]*"[^>]*>\s*(?:Author\s*[:\-]\s*)?([^<]+)<\/a>/i;
+  const bylineMatch = html.match(bylineRe);
+  if (bylineMatch) {
+    author = bylineMatch[1].replace(/&#\d+;/g, '').replace(/\s+/g, ' ').trim();
+  }
+
+  // ---- Title pull-quote (blockquote.mkd-blockquote-shortcode) ----
+  html = removeBalancedBlock(
+    html,
+    /<blockquote[^>]*class="[^"]*mkd-blockquote-shortcode[^"]*"/gi,
+    'blockquote'
+  );
+
+  // ---- Author byline block (div.mkd-iwt) ----
+  html = removeBalancedBlock(
+    html,
+    /<div[^>]*class="[^"]*mkd-iwt[^"]*"/gi,
+    'div'
+  );
+
+  // ---- Social-share block (div.mkd-social-share-holder) ----
+  html = removeBalancedBlock(
+    html,
+    /<div[^>]*class="[^"]*mkd-social-share[^"]*"/gi,
+    'div'
+  );
+
+  // ---- Tail chrome: truncate at the first footer marker ----
+  // The "Share this Article" / "Contact Us" / "Find Here More Articles" copy
+  // and the related-posts list live in trailing [vc_column_text] blocks. Drop
+  // everything from the last occurrence onward (these are theme footers; any
+  // body content after them is the related-posts list itself, never article
+  // prose). We require the marker past 25% of length to avoid clobbering an
+  // article that legitimately mentions "Contact Us" early in its body.
+  const tailMarkers = ['Share this Article', 'Find Here More Articles', 'Contact Us'];
+  let cut = -1;
+  for (const marker of tailMarkers) {
+    const idx = html.lastIndexOf(marker);
+    if (idx > html.length * 0.25 && idx > cut) cut = idx;
+  }
+  if (cut !== -1) {
+    // Cut at the start of the enclosing [vc_column_text] block if we can find
+    // it just before the marker, so we don't leave a dangling empty paragraph.
+    const blockStart = html.lastIndexOf('[vc_column_text]', cut);
+    html = html.slice(0, blockStart > -1 && cut - blockStart < 400 ? blockStart : cut);
+  }
+
+  return { html, author: author || extractAuthorFromPost(post) };
+}
+
+/**
+ * Fallback author extraction from _embedded.author (REST API), used when the
+ * byline block isn't present (older posts / different template).
+ */
+function extractAuthorFromPost(post) {
+  try {
+    const a = post?._embedded?.author?.[0];
+    if (a && a.name) return String(a.name).trim();
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+/**
+ * Second-pass cleanup on the converted Markdown.
+ *
+ * Even after `stripPostChrome` removes the chrome blocks structurally, some
+ * orphaned labels survive in the Markdown because they lived in *separate*
+ * [vc_column_text] blocks adjacent to (not inside) the chrome divs. The libero
+ * theme places "Share this Article" as its own <h2> right before the social
+ * div, and "Find Here More Articles" as its own <h2> before the related-posts
+ * list — and authors sometimes dropped these mid-article.
+ *
+ * We strip any Markdown line whose only content (after stripping heading
+ * markers / bold / link syntax) is one of the known chrome labels.
+ */
+const CHROME_LABELS = [
+  'Share this Article',
+  'Find Here More Articles',
+  'Contact Us',
+];
+
+function stripMarkdownChrome(md) {
+  if (!md) return md;
+  // 1. Strip inline link-wrapped labels anywhere they appear, e.g.
+  //    "[**Find Here More Articles**](/category/article/)" glued to the end
+  //    of a real paragraph. Also tolerate surrounding emphasis/whitespace.
+  let cleaned = md;
+  for (const label of CHROME_LABELS) {
+    const esc = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // [text](url) or [**text**](url) or **[text](url)** etc.
+    cleaned = cleaned.replace(
+      new RegExp(`\\**\\s*\\[\\**\\s*${esc}\\s*\\**\\]\\([^)]*\\)\\**\\s*`, 'gi'),
+      ''
+    );
+    // Bare label wrapped in emphasis, e.g. "**Share this Article**"
+    cleaned = cleaned.replace(new RegExp(`\\*{1,2}\\s*${esc}\\s*\\*{1,2}`, 'gi'), '');
+  }
+
+  // 2. Drop any line whose only content (after stripping heading/bold/link
+  //    syntax) is one of the labels — catches orphaned <h2>headings.
+  const lines = cleaned.split('\n');
+  const kept = [];
+  for (const line of lines) {
+    const token = line
+      .replace(/^#{0,6}\s*/, '')
+      .replace(/^\s*[-*]\s*/, '')
+      .replace(/\*\*/g, '')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (CHROME_LABELS.some((label) => token.toLowerCase() === label.toLowerCase())) {
+      continue; // drop the line
+    }
+    kept.push(line);
+  }
+  cleaned = kept.join('\n');
+  // Collapse the blank lines a dropped heading/inline leaves behind.
+  cleaned = cleaned.replace(/\n{3,}/g, '\n\n').trim();
+  return cleaned;
+}
+
 /** Strip WPBakery / WP shortcodes and convert basic HTML to Markdown. */
 function htmlToMarkdown(html) {
   let s = html;
@@ -189,7 +396,10 @@ async function exportArticles() {
     .map((p) => {
       const title = stripTags(p.title.rendered).trim();
       const slug = p.slug;
-      const bodyMd = htmlToMarkdown(p.content.rendered);
+      // Strip the libero theme's single-post chrome (title pull-quote, author
+      // byline, social-share buttons, related-posts) before converting to MD.
+      const { html: cleanHtml, author } = stripPostChrome(p.content.rendered, p);
+      const bodyMd = stripMarkdownChrome(htmlToMarkdown(cleanHtml));
       const excerpt = stripTags(p.excerpt.rendered).trim().slice(0, 280);
       // Featured image (if any) from _embedded.
       let coverKey = null;
@@ -206,7 +416,7 @@ async function exportArticles() {
         excerpt,
         body_md: bodyMd,
         cover_key: coverKey,
-        author: null,
+        author,
         status: 'published',
         featured: 0,
         published_at: p.date.replace('T', ' ').slice(0, 19),
@@ -234,7 +444,7 @@ async function exportArticles() {
         a.body_md
       )}, ${sqlString(a.cover_key)}, ${sqlString(a.author)}, ${sqlString(a.status)}, ${a.featured}, 'sharepoint_import', ${sqlString(
         a.published_at
-      )}, datetime('now')) ON CONFLICT(slug) DO UPDATE SET title=excluded.title, body_md=excluded.body_md, excerpt=excluded.excerpt, updated_at=datetime('now');`
+      )}, datetime('now')) ON CONFLICT(slug) DO UPDATE SET title=excluded.title, body_md=excluded.body_md, excerpt=excluded.excerpt, author=excluded.author, cover_key=excluded.cover_key, updated_at=datetime('now');`
   );
 
   return { rows: articles, inserts, type: 'articles' };

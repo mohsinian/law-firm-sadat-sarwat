@@ -1,0 +1,266 @@
+---
+/**
+ * Admin dashboard — `/admin`.
+ *
+ * At-a-glance counts (articles by status, team by group, new messages) plus
+ * short recent-activity lists that link into the editors.
+ */
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDb } from '../../lib/bindings';
+import {
+  countArticles,
+  countTeam,
+  listAllArticles,
+  listAllTeam,
+} from '../../lib/admin-db';
+import { listRecentSubmissions } from '../../lib/db';
+import { formatDate } from '../../lib/markdown';
+
+export const prerender = false;
+
+const db = getDb();
+const [articleCounts, teamCounts, articles, team, submissions] = await Promise.all([
+  countArticles(db),
+  countTeam(db),
+  listAllArticles(db),
+  listAllTeam(db),
+  listRecentSubmissions(db, 5),
+]);
+
+const recentArticles = articles.slice(0, 5);
+const newMessages = submissions.filter((s) => s.status === 'new');
+
+const stats = [
+  { label: 'Published', value: articleCounts.published, href: '/admin/articles', tone: 'up' },
+  { label: 'Drafts', value: articleCounts.draft, href: '/admin/articles', tone: 'warn' },
+  { label: 'Team members', value: teamCounts.total, href: '/admin/team', tone: 'neutral' },
+  { label: 'New messages', value: newMessages.length, href: '/admin/messages', tone: 'up' },
+];
+---
+
+<AdminLayout title="Dashboard" active="dashboard">
+  <section class="stat-grid">
+    {stats.map((s) => (
+      <a href={s.href} class={`stat-card stat--${s.tone}`}>
+        <span class="stat-value">{s.value}</span>
+        <span class="stat-label">{s.label}</span>
+      </a>
+    ))}
+  </section>
+
+  <div class="dash-grid">
+    <section class="admin-card dash-card">
+      <div class="dash-head">
+        <h2>Recent articles</h2>
+        <a href="/admin/articles" class="btn-admin btn-admin--ghost">All articles →</a>
+      </div>
+      {recentArticles.length === 0 ? (
+        <p class="admin-empty-note">No articles yet.</p>
+      ) : (
+        <ul class="dash-list">
+          {recentArticles.map((a) => (
+            <li>
+              <a href={`/admin/articles/edit/${a.id}`} class="dash-list-link">
+                <span class="dash-list-title">{a.title}</span>
+                <span class="dash-list-meta">
+                  {a.status === 'published'
+                    ? <span class="badge badge--published">Published</span>
+                    : <span class="badge badge--draft">Draft</span>}
+                  {a.category && <span class="dim">{a.category}</span>}
+                  <span class="dim">{formatDate(a.published_at ?? a.created_at)}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+
+    <section class="admin-card dash-card">
+      <div class="dash-head">
+        <h2>Team by section</h2>
+        <a href="/admin/team" class="btn-admin btn-admin--ghost">Manage →</a>
+      </div>
+      <ul class="team-breakdown">
+        <li><span>Partners</span><strong>{teamCounts.partners}</strong></li>
+        <li><span>Associates</span><strong>{teamCounts.associates}</strong></li>
+        <li><span>Staff</span><strong>{teamCounts.staffs}</strong></li>
+      </ul>
+      <p class="dash-note">
+        {teamCounts.total} active member{teamCounts.total === 1 ? '' : 's'} ·
+        <a href="/admin/team/new" class="inline-link">Add a member</a>
+      </p>
+    </section>
+
+    <section class="admin-card dash-card">
+      <div class="dash-head">
+        <h2>New messages</h2>
+        <a href="/admin/messages" class="btn-admin btn-admin--ghost">Inbox →</a>
+      </div>
+      {newMessages.length === 0 ? (
+        <p class="admin-empty-note">No new messages.</p>
+      ) : (
+        <ul class="dash-list">
+          {newMessages.slice(0, 5).map((m) => (
+            <li>
+              <a href="/admin/messages" class="dash-list-link">
+                <span class="dash-list-title">{m.name ?? '(no name)'}</span>
+                <span class="dash-list-meta">
+                  <span class="dim">{m.email ?? '—'}</span>
+                  <span class="dim">{formatDate(m.created_at)}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p class="dash-note dim">
+        Contact-form writes land in Phase 4. Until then this view only reads what's in the table.
+      </p>
+    </section>
+  </div>
+
+  <div class="quick-actions">
+    <a href="/admin/articles/new" class="btn-admin btn-admin--primary">+ New article</a>
+    <a href="/admin/team/new" class="btn-admin">+ New team member</a>
+  </div>
+</AdminLayout>
+
+<style>
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+
+  .stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-5);
+    border-radius: var(--radius);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--line);
+    transition: transform var(--transition), border-color var(--transition);
+  }
+  .stat-card:hover {
+    transform: translateY(-2px);
+  }
+  .stat--up { border-left-color: #2f9e44; }
+  .stat--warn { border-left-color: #f08c00; }
+  .stat--neutral { border-left-color: var(--navy-700); }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    font-weight: 600;
+    color: var(--navy-800);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .dash-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .dash-card:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .dash-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-4);
+  }
+  .dash-head h2 {
+    font-size: var(--fs-lg);
+    margin: 0;
+  }
+
+  .dash-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .dash-list li {
+    border-bottom: 1px solid var(--line);
+  }
+  .dash-list li:last-child {
+    border-bottom: none;
+  }
+  .dash-list-link {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3) 0;
+  }
+  .dash-list-title {
+    font-weight: 500;
+    color: var(--navy-800);
+  }
+  .dash-list-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fs-xs);
+  }
+  .dim {
+    color: var(--text-muted);
+  }
+
+  .team-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+  .team-breakdown li {
+    display: flex;
+    justify-content: space-between;
+    padding: var(--space-2) 0;
+    border-bottom: 1px dashed var(--line);
+    font-size: var(--fs-sm);
+  }
+  .team-breakdown strong {
+    color: var(--navy-800);
+  }
+  .dash-note {
+    font-size: var(--fs-sm);
+    color: var(--text-soft);
+  }
+  .inline-link {
+    color: var(--navy-700);
+    text-decoration: underline;
+  }
+  .admin-empty-note {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    padding: var(--space-3) 0;
+  }
+
+  .quick-actions {
+    display: flex;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  @media (max-width: 900px) {
+    .stat-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .dash-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

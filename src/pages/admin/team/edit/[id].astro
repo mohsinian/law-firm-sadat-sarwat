@@ -1,0 +1,50 @@
+---
+/**
+ * Admin — Edit team member (`/admin/team/edit/:id`).
+ */
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import EditorStyles from '../../../../components/admin/EditorStyles.astro';
+import MemberEditor from '../../../../components/admin/MemberEditor.tsx';
+import { getDb } from '../../../../lib/bindings';
+import { getTeamMemberById } from '../../../../lib/admin-db';
+
+export const prerender = false;
+
+const id = Number(Astro.params.id);
+const created = Astro.url.searchParams.get('created') === '1';
+
+let member;
+if (Number.isFinite(id)) {
+  member = await getTeamMemberById(getDb(), id);
+}
+
+if (!member) {
+  return Astro.redirect('/404');
+}
+---
+
+<AdminLayout title="Edit team member" active="team">
+  <p class="back-link"><a href="/admin/team">← Back to team</a></p>
+  {created && <div class="just-created" role="status">Member created. Keep editing below.</div>}
+  <MemberEditor initial={member} isNew={false} client:load />
+  <EditorStyles />
+</AdminLayout>
+
+<style>
+  .back-link {
+    margin-bottom: var(--space-4);
+    font-size: var(--fs-sm);
+  }
+  .back-link a {
+    color: var(--text-muted);
+  }
+  .just-created {
+    background: #d3f9d8;
+    color: #2b8a3e;
+    border: 1px solid #b2f2bb;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-sm);
+    margin-bottom: var(--space-4);
+  }
+</style>

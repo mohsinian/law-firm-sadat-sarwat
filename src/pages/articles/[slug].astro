@@ -33,7 +33,7 @@ const bodyHtml = renderMarkdown(article.body_md);
   <article>
     <!-- Header -->
     <section class="section section--navy article-hero">
-      <div class="container">
+      <div class="container container-narrow article-hero-inner">
         {article.category && <p class="eyebrow article-eyebrow">{article.category}</p>}
         <h1>{article.title}</h1>
         <div class="article-byline">
@@ -78,6 +78,12 @@ const bodyHtml = renderMarkdown(article.body_md);
   .article-hero {
     padding-block: var(--space-8) var(--space-7);
   }
+  /* Hero content sits in the same narrow column as the body below, so the
+     eyebrow, title, and byline stay flush with the article prose instead of
+     hanging at the far-left edge of a wider container. */
+  .article-hero-inner {
+    max-width: var(--container-narrow);
+  }
   .article-eyebrow {
     color: var(--gold-400);
     margin-bottom: var(--space-3);
@@ -85,7 +91,6 @@ const bodyHtml = renderMarkdown(article.body_md);
   .article-hero h1 {
     color: var(--paper);
     font-size: var(--fs-3xl);
-    max-width: 22ch;
     margin-bottom: var(--space-3);
   }
   .article-byline {
