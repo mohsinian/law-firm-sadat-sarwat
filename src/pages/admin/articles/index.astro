@@ -36,6 +36,7 @@ if (statusFilter === 'draft' || statusFilter === 'published') {
       <p><a href="/admin/articles/new" class="btn-admin btn-admin--primary">Create your first article</a></p>
     </div>
   ) : (
+    <div class="table-wrap">
     <table class="admin-table">
       <thead>
         <tr>
@@ -67,6 +68,7 @@ if (statusFilter === 'draft' || statusFilter === 'published') {
         ))}
       </tbody>
     </table>
+    </div>
   )}
 </AdminLayout>
 

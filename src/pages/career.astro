@@ -111,6 +111,7 @@ const openings = [
 
   .opening {
     display: flex;
+    flex-wrap: wrap; /* stack onto two lines when the row gets too tight */
     align-items: center;
     justify-content: space-between;
     gap: var(--space-5);
@@ -119,6 +120,17 @@ const openings = [
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
     transition: border-color var(--transition), box-shadow var(--transition);
+  }
+
+  /* The main column takes the available space; the "Apply" button keeps its
+     natural width and never shrinks below a comfortable touch target. */
+  .opening-main {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+  .opening .btn,
+  .opening .btn-admin {
+    flex-shrink: 0;
   }
 
   .opening:hover {

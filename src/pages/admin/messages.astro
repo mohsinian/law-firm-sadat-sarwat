@@ -35,6 +35,7 @@ const badgeClass = (status: string) =>
       <p class="dim">Submissions from the contact form will appear here.</p>
     </div>
   ) : (
+    <div class="table-wrap">
     <table class="admin-table messages-table">
       <thead>
         <tr>
@@ -73,6 +74,7 @@ const badgeClass = (status: string) =>
         ))}
       </tbody>
     </table>
+    </div>
   )}
 </AdminLayout>
 

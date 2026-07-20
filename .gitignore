@@ -43,4 +43,7 @@ Thumbs.db
 # ─── Generated WordPress export output ───
 scripts/out/
 
+# ─── CommandCode ───
+.commandcode/
+
 .zcode

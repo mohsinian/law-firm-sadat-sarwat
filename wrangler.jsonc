@@ -1,35 +1,36 @@
 {
-  // Cloudflare Workers config for sadat-sarwat.com
-  // @astrojs/cloudflare v14 deploys as a Worker with Static Assets (not Pages).
-  // See: https://developers.cloudflare.com/workers/
-  "name": "sadat-sarwat",
-  "compatibility_date": "2025-07-01",
-  "compatibility_flags": ["nodejs_compat"],
-
-  // Bindings (created via Wrangler CLI before first deploy):
-  //   wrangler d1 create law-db
-  //   wrangler r2 bucket create assets
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "law-db",
-      "database_id": "REPLACE_WITH_D1_ID",
-      "migrations_dir": "./migrations"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "MEDIA",
-      "bucket_name": "assets"
-    }
-  ],
-
-  // Scheduled SharePoint sync (Option C) — every 30 minutes.
-  "triggers": {
-    "crons": ["*/30 * * * *"]
-  }
-
-  // Secrets — set with: wrangler secret put <NAME>
-  //   RESEND_API_KEY, M365_TENANT_ID, M365_CLIENT_ID, M365_CLIENT_SECRET,
-  //   CF_ACCESS_AUD, CF_ACCESS_TEAM
+	// Cloudflare Workers config for sadat-sarwat.com
+	// @astrojs/cloudflare v14 deploys as a Worker with Static Assets (not Pages).
+	// See: https://developers.cloudflare.com/workers/
+	"name": "sadat-sarwat",
+	"compatibility_date": "2025-07-01",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	// Bindings (created via Wrangler CLI before first deploy):
+	//   wrangler d1 create law-db
+	//   wrangler r2 bucket create assets
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "law-db",
+			"database_id": "9d0b17e0-afb1-45af-84da-04ca69d923ba",
+			"migrations_dir": "./migrations"
+		},
+	],
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "assets"
+		}
+	],
+	// Scheduled SharePoint sync (Option C) — every 30 minutes.
+	"triggers": {
+		"crons": [
+			"*/30 * * * *"
+		]
+	}
+	// Secrets — set with: wrangler secret put <NAME>
+	//   RESEND_API_KEY, M365_TENANT_ID, M365_CLIENT_ID, M365_CLIENT_SECRET,
+	//   CF_ACCESS_AUD, CF_ACCESS_TEAM
 }

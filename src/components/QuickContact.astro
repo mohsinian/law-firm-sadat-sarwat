@@ -50,12 +50,14 @@
   .field input,
   .field textarea {
     width: 100%;
-    padding: var(--space-2) var(--space-3);
+    /* 16px font avoids iOS Safari auto-zoom-on-focus; the taller padding
+       gives a comfortable ~44px touch target on phones. */
+    padding: var(--space-3);
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.15);
     border-radius: var(--radius-sm);
     color: var(--paper);
-    font-size: var(--fs-sm);
+    font-size: var(--fs-base);
     transition: border var(--transition);
   }
 

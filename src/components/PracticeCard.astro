@@ -90,6 +90,10 @@ const { area, compact = false } = Astro.props;
 
   .practice-link {
     margin-top: auto;
+    /* Comfortable touch target — the card is the primary affordance, but
+       this link still needs to be tappable on its own without misfires. */
+    min-height: 44px;
+    padding-block: var(--space-3);
     font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--navy-700);

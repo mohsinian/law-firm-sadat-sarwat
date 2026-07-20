@@ -283,13 +283,19 @@ const nav = [
         padding: var(--space-5);
       }
 
-      .admin-table {
-        width: 100%;
-        border-collapse: collapse;
-        background: var(--paper);
+      /* Scrollable wrapper so wide admin tables pan horizontally on phones
+         instead of clipping or crushing columns to unusable widths. */
+      .table-wrap {
+        overflow-x: auto;
         border: 1px solid var(--line);
         border-radius: var(--radius);
-        overflow: hidden;
+        -webkit-overflow-scrolling: touch;
+      }
+      .admin-table {
+        width: 100%;
+        min-width: 560px; /* enforce readable column widths; wrap scrolls if less */
+        border-collapse: collapse;
+        background: var(--paper);
       }
       .admin-table th,
       .admin-table td {
@@ -297,6 +303,7 @@ const nav = [
         text-align: left;
         border-bottom: 1px solid var(--line);
         font-size: var(--fs-sm);
+        vertical-align: top;
       }
       .admin-table th {
         background: var(--cream);
@@ -305,6 +312,7 @@ const nav = [
         text-transform: uppercase;
         letter-spacing: 0.05em;
         font-size: var(--fs-xs);
+        white-space: nowrap;
       }
       .admin-table tr:last-child td {
         border-bottom: none;
