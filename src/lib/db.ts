@@ -18,11 +18,14 @@ export interface ArticleRow {
   category: string | null;
   excerpt: string | null;
   body_md: string;
+  body_html: string | null; // WYSIWYG-emitted HTML (preferred over body_md)
   cover_key: string | null;
   author: string | null;
   status: 'draft' | 'published';
   featured: number; // 0 | 1
   source: 'manual' | 'sharepoint';
+  attachment_key: string | null; // R2 key of an embedded source doc (pdf/docx)
+  attachment_type: string | null; // 'pdf' | 'docx' | null
   published_at: string | null;
   created_at: string;
   updated_at: string | null;

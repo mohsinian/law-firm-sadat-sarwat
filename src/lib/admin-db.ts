@@ -64,10 +64,13 @@ export interface ArticleInput {
   category?: string | null;
   excerpt?: string | null;
   body_md: string;
+  body_html?: string | null;
   cover_key?: string | null;
   author?: string | null;
   status: 'draft' | 'published';
   featured: number; // 0 | 1
+  attachment_key?: string | null;
+  attachment_type?: string | null;
   published_at?: string | null;
 }
 
@@ -79,9 +82,9 @@ export async function createArticle(
   const { meta } = await db
     .prepare(
       `INSERT INTO articles
-         (slug, title, category, excerpt, body_md, cover_key, author,
-          status, featured, published_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`
+         (slug, title, category, excerpt, body_md, body_html, cover_key, author,
+          status, featured, attachment_key, attachment_type, published_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)`
     )
     .bind(
       input.slug,
@@ -89,10 +92,13 @@ export async function createArticle(
       input.category ?? null,
       input.excerpt ?? null,
       input.body_md,
+      input.body_html ?? null,
       input.cover_key ?? null,
       input.author ?? null,
       input.status,
       input.featured,
+      input.attachment_key ?? null,
+      input.attachment_type ?? null,
       input.published_at ?? null
     )
     .run();
@@ -113,10 +119,13 @@ export async function updateArticle(
     ['category', input.category ?? null],
     ['excerpt', input.excerpt ?? null],
     ['body_md', input.body_md],
+    ['body_html', input.body_html ?? null],
     ['cover_key', input.cover_key ?? null],
     ['author', input.author ?? null],
     ['status', input.status],
     ['featured', input.featured],
+    ['attachment_key', input.attachment_key ?? null],
+    ['attachment_type', input.attachment_type ?? null],
     ['published_at', input.published_at ?? null],
   ];
   for (const [k, v] of map) {

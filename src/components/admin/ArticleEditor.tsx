@@ -2,18 +2,25 @@
  * ArticleEditor — Preact island for the article create/edit screen.
  *
  * Responsibilities:
- *   - form state for title / slug / category / excerpt / author / body / status / featured / cover
- *   - slug auto-derives from the title (until manually edited)
- *   - cover image upload to /api/admin/upload (shows preview, stores returned key)
- *   - Write/Preview tabs; Preview fetches /api/preview which renders the same
- *     Markdown the public site uses
+ *   - form state for title / category / summary / author / body (HTML) /
+ *     status / featured / embedded document attachment
+ *   - slug auto-derives from the title (the field is not exposed in the UI)
+ *   - body edited in the WYSIWYG RichTextEditor (TipTap); document import
+ *     (.docx → editable HTML, .pdf → embedded viewer) via DocumentImport
  *   - Save → POST /api/admin/articles (new) or PUT /api/admin/articles/:id (edit)
  *   - Delete → DELETE /api/admin/articles/:id (edit only), with confirm
+ *
+ * The body is stored as HTML (`body_html`). Legacy articles that only have
+ * Markdown (`body_md`) are converted to HTML for display on load via
+ * `legacyMarkdownToHtml`; saving writes body_html (the public renderer prefers
+ * body_html, falling back to body_md).
  *
  * All state-changing requests send X-CSRF-Token read from the <meta> tag injected
  * by AdminLayout.
  */
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'preact/hooks';
+import RichTextEditor, { type RichTextEditorHandle } from './RichTextEditor';
+import DocumentImport from './DocumentImport';
 
 type Status = 'draft' | 'published';
 
@@ -24,10 +31,13 @@ interface Article {
   category: string | null;
   excerpt: string | null;
   body_md: string;
+  body_html: string | null;
   cover_key: string | null;
   author: string | null;
   status: Status;
   featured: number;
+  attachment_key: string | null;
+  attachment_type: string | null;
   published_at: string | null;
 }
 
@@ -35,8 +45,6 @@ interface Props {
   initial: Article;
   isNew: boolean;
 }
-
-type Tab = 'write' | 'preview';
 
 function slugify(s: string): string {
   return s
@@ -59,80 +67,114 @@ async function api(path: string, init: RequestInit = {}): Promise<Response> {
   return fetch(path, { ...init, headers });
 }
 
+/**
+ * Convert legacy Markdown to HTML for *initial editor display only*.
+ *
+ * This is intentionally a small subset (paragraphs, headings, bold/italic, lists,
+ * blockquotes, links, hr) — enough to seed the WYSIWYG editor so an author can
+ * see and re-save an old article. It is NOT used for public rendering (the
+ * server-side renderMarkdown handles that via the body_md fallback until the
+ * article is re-saved as HTML).
+ */
+function legacyMarkdownToHtml(md: string): string {
+  if (!md) return '';
+  const lines = md.replace(/\r\n/g, '\n').split('\n');
+  const html: string[] = [];
+  let inUl = false;
+  let inOl = false;
+  const inline = (s: string) => {
+    let out = s
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+    out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
+    out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    out = out.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+    return out;
+  };
+  const closeLists = () => {
+    if (inUl) { html.push('</ul>'); inUl = false; }
+    if (inOl) { html.push('</ol>'); inOl = false; }
+  };
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    if (!line.trim()) { closeLists(); continue; }
+    if (/^---+$/.test(line.trim())) { closeLists(); html.push('<hr />'); continue; }
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) { closeLists(); html.push(`<h${h[1].length}>${inline(h[2].trim())}</h${h[1].length}>`); continue; }
+    if (/^>\s?/.test(line)) { closeLists(); html.push(`<blockquote><p>${inline(line.replace(/^>\s?/, ''))}</p></blockquote>`); continue; }
+    if (/^\d+\.\s+/.test(line)) {
+      if (inUl) { html.push('</ul>'); inUl = false; }
+      if (!inOl) { html.push('<ol>'); inOl = true; }
+      html.push(`<li>${inline(line.replace(/^\d+\.\s+/, ''))}</li>`);
+      continue;
+    }
+    if (/^[-*]\s+/.test(line)) {
+      if (inOl) { html.push('</ol>'); inOl = false; }
+      if (!inUl) { html.push('<ul>'); inUl = true; }
+      html.push(`<li>${inline(line.replace(/^[-*]\s+/, ''))}</li>`);
+      continue;
+    }
+    closeLists();
+    html.push(`<p>${inline(line)}</p>`);
+  }
+  closeLists();
+  return html.join('\n');
+}
+
 export default function ArticleEditor({ initial, isNew }: Props) {
   const [state, setState] = useState<Article>(initial);
-  const [tab, setTab] = useState<Tab>('write');
-  const [slugTouched, setSlugTouched] = useState(!isNew);
-  const [previewHtml, setPreviewHtml] = useState('');
-  const [previewLoading, setPreviewLoading] = useState(false);
+  // New articles auto-derive their slug from the title; existing articles keep
+  // their stored slug (URL/SEO stability). The slug field is not in the UI.
+  const slugIsEditable = !isNew;
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const editorHandle = useRef<RichTextEditorHandle | null>(null);
+  // Stable callback so RichTextEditor's registerHandle effect runs once.
+  const registerHandle = useCallback((h: RichTextEditorHandle) => {
+    editorHandle.current = h;
+  }, []);
 
-  // Auto-derive slug from title until the user edits the slug field.
+  // Seed the editor with HTML: prefer body_html, else convert legacy Markdown.
+  const initialEditorHtml = useMemo(
+    () => state.body_html && state.body_html.trim()
+      ? state.body_html
+      : legacyMarkdownToHtml(state.body_md ?? ''),
+    [] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  // For a brand-new article, keep the slug in sync with the title (so the
+  // first save derives a good URL slug). Existing articles are left alone.
   useEffect(() => {
-    if (!slugTouched) {
+    if (!slugIsEditable) {
       setState((s) => ({ ...s, slug: slugify(s.title) }));
     }
-  }, [state.title, slugTouched]);
+  }, [state.title, slugIsEditable]);
 
   const set = <K extends keyof Article>(key: K, value: Article[K]) => {
     setState((s) => ({ ...s, [key]: value }));
     setSaved(false);
   };
 
-  // ---- Preview ----
-  useEffect(() => {
-    if (tab !== 'preview') return;
-    let cancelled = false;
-    setPreviewLoading(true);
-    api('/api/preview', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ markdown: state.body_md }),
-    })
-      .then((r) => r.json())
-      .then((data: { html?: string }) => {
-        if (!cancelled) setPreviewHtml(data.html ?? '');
-      })
-      .catch(() => {
-        if (!cancelled) setPreviewHtml('<p class="preview-error">Preview failed.</p>');
-      })
-      .finally(() => !cancelled && setPreviewLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [tab, state.body_md]);
-
-  // ---- Cover upload ----
-  async function onUploadCover(e: Event) {
-    const input = e.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    setError(null);
-    try {
-      const form = new FormData();
-      form.append('file', file);
-      form.append('namespace', 'articles');
-      form.append('slug', state.slug || slugify(state.title) || 'article');
-      form.append('kind', 'cover');
-      const res = await api('/api/admin/upload', { method: 'POST', body: form });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Upload failed');
-      set('cover_key', data.key as string);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
-    } finally {
-      setUploading(false);
-      input.value = '';
-    }
+  // ---- Body HTML from the WYSIWYG editor ----
+  function onBodyChange(html: string) {
+    setState((s) => ({ ...s, body_html: html }));
+    setSaved(false);
   }
 
-  function clearCover() {
-    set('cover_key', null);
+  // ---- Document import callbacks ----
+  function onImportHtml(html: string) {
+    editorHandle.current?.setContent(html);
+    setState((s) => ({ ...s, body_html: html }));
+    setSaved(false);
+  }
+  function onAttachment(key: string | null, type: string | null) {
+    setState((s) => ({ ...s, attachment_key: key, attachment_type: type }));
+    setSaved(false);
   }
 
   // ---- Save ----
@@ -141,8 +183,10 @@ export default function ArticleEditor({ initial, isNew }: Props) {
       setError('Title is required.');
       return;
     }
-    if (!state.body_md.trim()) {
-      setError('Body is required.');
+    const hasBody = !!(state.body_html && state.body_html.trim());
+    const hasAttachment = state.attachment_type === 'pdf' || state.attachment_type === 'docx';
+    if (!hasBody && !hasAttachment) {
+      setError('Body is required (write content or import a document).');
       return;
     }
     setSaving(true);
@@ -155,7 +199,15 @@ export default function ArticleEditor({ initial, isNew }: Props) {
       category: state.category || null,
       excerpt: state.excerpt || null,
       author: state.author || null,
-      cover_key: state.cover_key || null,
+      // Articles share a single fixed cover (set at the template level), so the
+      // per-article cover is always cleared on save.
+      cover_key: null,
+      // When body_html is present, clear the legacy Markdown so we don't store
+      // a stale copy that could resurface if body_html were ever dropped.
+      body_md: hasBody ? '' : state.body_md,
+      body_html: state.body_html || null,
+      attachment_key: state.attachment_key || null,
+      attachment_type: state.attachment_key ? state.attachment_type : null,
       slug: state.slug || slugify(state.title),
     };
 
@@ -209,11 +261,6 @@ export default function ArticleEditor({ initial, isNew }: Props) {
     }
   }
 
-  const coverUrl = useMemo(
-    () => (state.cover_key ? `/media/${state.cover_key}` : null),
-    [state.cover_key]
-  );
-
   return (
     <div class="editor">
       {error && (
@@ -243,25 +290,7 @@ export default function ArticleEditor({ initial, isNew }: Props) {
           </div>
 
           <div class="field">
-            <label for="a-slug">Slug</label>
-            <input
-              id="a-slug"
-              type="text"
-              value={state.slug}
-              onInput={(e) => {
-                setSlugTouched(true);
-                set('slug', (e.target as HTMLInputElement).value);
-              }}
-              placeholder="url-friendly-slug"
-              class="input"
-            />
-            <p class="hint">
-              Public URL: <code>/articles/{state.slug || '...'}</code>
-            </p>
-          </div>
-
-          <div class="field">
-            <label for="a-excerpt">Excerpt</label>
+            <label for="a-excerpt">Summary</label>
             <textarea
               id="a-excerpt"
               rows={2}
@@ -273,47 +302,21 @@ export default function ArticleEditor({ initial, isNew }: Props) {
           </div>
 
           <div class="field">
-            <span class="label-text">Body (Markdown)</span>
-            <div class="tabs" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'write'}
-                class={`tab ${tab === 'write' ? 'is-active' : ''}`}
-                onClick={() => setTab('write')}
-              >
-                Write
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'preview'}
-                class={`tab ${tab === 'preview' ? 'is-active' : ''}`}
-                onClick={() => setTab('preview')}
-              >
-                Preview
-              </button>
-            </div>
-
-            {tab === 'write' ? (
-              <textarea
-                id="a-body"
-                rows={20}
-                value={state.body_md}
-                onInput={(e) => set('body_md', (e.target as HTMLTextAreaElement).value)}
-                placeholder={'# Heading\n\nWrite your article in Markdown…'}
-                class="input input--mono input--body"
-              />
+            <span class="label-text">Body</span>
+            {state.attachment_type === 'pdf' ? (
+              <p class="body-replaced">
+                This article shows an attached PDF document instead of body text.
+                Remove the attachment in the sidebar to edit text again.
+              </p>
             ) : (
-              <div class="preview-pane">
-                {previewLoading ? (
-                  <p class="preview-loading">Rendering…</p>
-                ) : state.body_md.trim() ? (
-                  <div class="prose" dangerouslySetInnerHTML={{ __html: previewHtml }} />
-                ) : (
-                  <p class="preview-empty">Nothing to preview yet.</p>
-                )}
-              </div>
+              <RichTextEditor
+                initialHtml={initialEditorHtml}
+                slug={state.slug || slugify(state.title) || 'article'}
+                onChange={onBodyChange}
+                onBusyChange={setBusy}
+                onError={(msg) => setError(msg || null)}
+                registerHandle={registerHandle}
+              />
             )}
           </div>
         </div>
@@ -326,7 +329,7 @@ export default function ArticleEditor({ initial, isNew }: Props) {
               <button
                 type="button"
                 class="btn-admin btn-admin--primary"
-                disabled={saving}
+                disabled={saving || busy}
                 onClick={() => save(false)}
               >
                 {saving ? 'Saving…' : isNew ? 'Create draft' : 'Save changes'}
@@ -334,7 +337,7 @@ export default function ArticleEditor({ initial, isNew }: Props) {
               <button
                 type="button"
                 class="btn-admin"
-                disabled={saving || state.status === 'published'}
+                disabled={saving || busy || state.status === 'published'}
                 onClick={() => save(true)}
                 title={state.status === 'published' ? 'Already published' : 'Publish this article'}
               >
@@ -361,29 +364,13 @@ export default function ArticleEditor({ initial, isNew }: Props) {
             </p>
           </div>
 
-          <div class="side-card">
-            <h3>Cover image</h3>
-            {coverUrl ? (
-              <div class="cover-preview">
-                <img src={coverUrl} alt="Cover preview" />
-                <button type="button" class="btn-admin btn-admin--ghost" onClick={clearCover}>
-                  Remove
-                </button>
-              </div>
-            ) : (
-              <p class="hint">No cover set.</p>
-            )}
-            <label class="btn-admin upload-btn">
-              {uploading ? 'Uploading…' : 'Upload image'}
-              <input
-                type="file"
-                accept="image/*"
-                hidden
-                disabled={uploading}
-                onChange={onUploadCover}
-              />
-            </label>
-          </div>
+          <DocumentImport
+            slug={state.slug || slugify(state.title) || 'article'}
+            attachmentType={state.attachment_type}
+            onImportHtml={onImportHtml}
+            onAttachment={onAttachment}
+            onError={(msg) => setError(msg || null)}
+          />
 
           <div class="side-card">
             <h3>Details</h3>

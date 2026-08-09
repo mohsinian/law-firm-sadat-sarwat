@@ -18,15 +18,24 @@
  */
 import type { APIRoute } from 'astro';
 import {
-  IMAGE_MIME,
-  MAX_UPLOAD_BYTES,
   inferContentType,
   putMedia,
 } from '../../../lib/r2';
+import { UPLOAD_LIMITS, type UploadKind } from '../../../lib/upload-limits';
 
 export const prerender = false;
 
 const NAMESPACES = new Set(['articles', 'team']);
+
+/** Accepted upload kinds. 'cover'|'photo' are primary images; 'inline' is an
+ *  in-body image from the WYSIWYG editor; 'pdf'|'docx' are embedded documents. */
+const KINDS = new Set<UploadKind>(['cover', 'photo', 'inline', 'pdf', 'docx']);
+
+/** Document MIME types (for the stored content type + serve content type). */
+const DOC_MIME: Record<string, string> = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
 
 function randomSuffix(): string {
   const bytes = new Uint8Array(6);
@@ -52,26 +61,31 @@ export const POST: APIRoute = async ({ request }) => {
   const file = form.get('file');
   const namespace = (form.get('namespace') as string | null) ?? '';
   const slug = (form.get('slug') as string | null) ?? '';
-  const kind = (form.get('kind') as string | null) ?? 'cover'; // cover | photo
+  const kind = (form.get('kind') as string | null) ?? 'cover'; // cover | photo | inline | pdf | docx
 
   if (!(file instanceof File)) return json({ error: 'Missing file' }, 400);
   if (!NAMESPACES.has(namespace))
     return json({ error: 'Invalid namespace' }, 400);
+  if (!KINDS.has(kind)) return json({ error: 'Invalid kind' }, 400);
   if (!isValidSlug(slug)) return json({ error: 'Invalid slug' }, 400);
 
   if (file.size === 0) return json({ error: 'Empty file' }, 400);
-  if (file.size > MAX_UPLOAD_BYTES)
-    return json({ error: 'File too large (max 8 MB)' }, 413);
+
+  // Per-kind size + type enforcement (server-authoritative). The client also
+  // pre-checks, but the server is the real gate since client checks are
+  // bypassable. This caps memory + R2 write cost per request.
+  const lim = UPLOAD_LIMITS[kind];
+  if (file.size > lim.maxBytes)
+    return json({ error: `${lim.label} too large (max ${lim.maxBytes / (1024 * 1024)} MB)` }, 413);
 
   // Decide extension: trust the declared type, fall back to the filename.
-  const ext = extFor(file, namespace);
+  const ext = extFor(file, kind);
   if (!ext) return json({ error: 'Unsupported file type' }, 415);
 
-  // Build a unique key. Cover/photo prefix avoids collisions across uploads
-  // for the same slug and lets us swap images without cache busting.
-  const base = kind === 'photo' ? 'photo' : 'cover';
-  const key = `${namespace}/${slug}/${base}-${randomSuffix()}.${ext}`;
-  const contentType = inferContentType(key);
+  // Build a unique key. A kind-based prefix avoids collisions across uploads
+  // for the same slug and lets us swap an asset without cache busting.
+  const key = `${namespace}/${slug}/${kind}-${randomSuffix()}.${ext}`;
+  const contentType = contentTypeFor(key, kind);
 
   const bytes = await file.arrayBuffer();
   try {
@@ -84,23 +98,45 @@ export const POST: APIRoute = async ({ request }) => {
   return json({ key }, 201);
 };
 
-function extFor(file: File, _namespace: string): string | null {
-  // Prefer the MIME type the browser sent — it's harder to fake.
-  const byMime: Record<string, string> = {
-    'image/jpeg': 'jpg',
-    'image/png': 'png',
-    'image/gif': 'gif',
-    'image/webp': 'webp',
-    'image/avif': 'avif',
-    'image/svg+xml': 'svg',
-  };
-  const fromMime = byMime[file.type];
-  if (fromMime) return fromMime;
+function extFor(file: File, kind: UploadKind): string | null {
+  const lim = UPLOAD_LIMITS[kind];
 
-  // Fall back to filename extension.
-  const name = file.name.toLowerCase();
-  const ext = name.split('.').pop() ?? '';
-  return IMAGE_MIME[ext] ? ext : null;
+  // Image kinds: prefer the MIME type the browser sent (harder to fake).
+  if (kind === 'cover' || kind === 'photo' || kind === 'inline') {
+    const byMime: Record<string, string> = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/gif': 'gif',
+      'image/webp': 'webp',
+      'image/avif': 'avif',
+      'image/svg+xml': 'svg',
+    };
+    const fromMime = byMime[file.type];
+    if (fromMime) return fromMime;
+
+    const name = file.name.toLowerCase();
+    const ext = name.split('.').pop() ?? '';
+    return lim.exts.includes(ext) ? ext : null;
+  }
+
+  // Document kinds: validate strictly by MIME + extension.
+  if (kind === 'pdf') {
+    if (file.type === 'application/pdf') return 'pdf';
+    return file.name.toLowerCase().endsWith('.pdf') ? 'pdf' : null;
+  }
+  if (kind === 'docx') {
+    if (file.type === DOC_MIME.docx) return 'docx';
+    return file.name.toLowerCase().endsWith('.docx') ? 'docx' : null;
+  }
+  return null;
+}
+
+/** Resolve the stored content type. Documents aren't in IMAGE_MIME, so handle
+ *  them explicitly; images fall back to extension inference. */
+function contentTypeFor(key: string, kind: string): string {
+  if (kind === 'pdf') return DOC_MIME.pdf;
+  if (kind === 'docx') return DOC_MIME.docx;
+  return inferContentType(key);
 }
 
 function json(body: unknown, status = 200): Response {

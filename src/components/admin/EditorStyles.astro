@@ -33,7 +33,7 @@
 
   .editor-grid {
     display: grid;
-    grid-template-columns: 1fr 320px;
+    grid-template-columns: 1fr 340px;
     gap: var(--space-5);
     align-items: start;
   }
@@ -233,4 +233,424 @@
       grid-template-columns: 1fr;
     }
   }
+
+  /* ---------- WYSIWYG rich-text editor ---------- */
+  .rte {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .rte-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    padding: var(--space-2);
+    background: var(--cream);
+    border-bottom: 1px solid var(--line-strong);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .tb {
+    min-width: 32px;
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--fs-sm);
+    font-family: inherit;
+    color: var(--text-soft);
+    background: var(--paper);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background var(--transition), border-color var(--transition);
+    line-height: 1.4;
+  }
+  .tb:hover {
+    background: var(--ivory);
+    border-color: var(--line);
+  }
+  .tb.is-active {
+    background: var(--navy-800);
+    color: var(--paper);
+    border-color: var(--navy-800);
+  }
+  .tb-sep {
+    display: inline-block;
+    width: 1px;
+    height: 20px;
+    background: var(--line-strong);
+    margin: 0 var(--space-1);
+  }
+
+  /* TipTap renders into this surface; style its editable content like prose */
+  .rte-surface {
+    min-height: 420px;
+    padding: var(--space-5);
+    overflow: auto;
+  }
+  .rte-surface .ProseMirror {
+    outline: none;
+    min-height: 380px;
+  }
+  .rte-surface .ProseMirror p {
+    margin-bottom: var(--space-4);
+    color: var(--text-soft);
+    line-height: 1.8;
+  }
+  .rte-surface .ProseMirror:focus {
+    outline: none;
+  }
+  .rte-surface .ProseMirror h2 {
+    font-size: var(--fs-xl);
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-3);
+  }
+  .rte-surface .ProseMirror h3 {
+    font-size: var(--fs-lg);
+    margin-top: var(--space-5);
+    margin-bottom: var(--space-2);
+  }
+  .rte-surface .ProseMirror ul,
+  .rte-surface .ProseMirror ol {
+    padding-left: var(--space-5);
+    margin-bottom: var(--space-4);
+  }
+  .rte-surface .ProseMirror ul li {
+    list-style: disc;
+    margin-bottom: var(--space-2);
+    color: var(--text-soft);
+  }
+  .rte-surface .ProseMirror ol li {
+    list-style: decimal;
+    margin-bottom: var(--space-2);
+    color: var(--text-soft);
+  }
+  .rte-surface .ProseMirror blockquote {
+    border-left: 3px solid var(--gold-500);
+    padding-left: var(--space-4);
+    margin: var(--space-4) 0;
+    font-style: italic;
+    color: var(--text-soft);
+  }
+  .rte-surface .ProseMirror a {
+    color: var(--navy-700);
+    text-decoration: underline;
+    text-decoration-color: var(--gold-500);
+  }
+  .rte-surface .ProseMirror hr {
+    border: none;
+    border-top: 1px solid var(--line);
+    margin: var(--space-5) 0;
+  }
+  .rte-hint {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    margin-top: var(--space-2);
+  }
+
+  /* Empty-placeholder styling (TipTap adds .is-empty to an empty paragraph) */
+  .rte-surface .ProseMirror p.is-empty:first-child::before {
+    content: attr(data-placeholder);
+    color: var(--text-muted);
+    float: left;
+    height: 0;
+    pointer-events: none;
+  }
+
+  /* ---------- Document import card ---------- */
+  .doc-import .hint {
+    margin-bottom: var(--space-3);
+  }
+  .doc-attached {
+    font-size: var(--fs-sm);
+    color: var(--navy-700);
+    background: var(--ivory);
+    border: 1px solid var(--line);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    margin-bottom: var(--space-3);
+  }
+  .body-replaced {
+    padding: var(--space-5);
+    background: var(--ivory);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text-soft);
+    font-size: var(--fs-sm);
+  }
+
+  /* ---------- Write / Preview tabs ---------- */
+  .rte-tabs {
+    display: inline-flex;
+    border: 1px solid var(--line-strong);
+    border-bottom: none;
+    border-top-left-radius: var(--radius-sm);
+    border-top-right-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--cream);
+  }
+  .rte-tab {
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text-soft);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: background var(--transition), color var(--transition);
+  }
+  .rte-tab:hover {
+    background: var(--ivory);
+  }
+  .rte-tab.is-active {
+    color: var(--navy-800);
+    background: var(--paper);
+    border-bottom-color: var(--gold-500);
+  }
+
+  /* When the Write/Preview tabs are present, the editor card rounds only at the
+     bottom and the toolbar no longer needs its own top rounding. */
+  .rte-edit {
+    border: 1px solid var(--line-strong);
+    border-top: none;
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    background: var(--paper);
+    overflow: hidden;
+  }
+  .rte-edit .rte {
+    border: none;
+    border-radius: 0;
+  }
+  .rte-edit .rte-toolbar {
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .is-hidden {
+    display: none !important;
+  }
+
+  /* ---------- Preview pane ---------- */
+  .rte-preview-pane {
+    min-height: 420px;
+    padding: var(--space-5);
+    background: var(--paper);
+    border: 1px solid var(--line-strong);
+    border-top: none;
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    overflow: auto;
+  }
+  .rte-preview-empty {
+    color: var(--text-muted);
+    font-style: italic;
+  }
+  .rte-preview-pane .prose p {
+    margin-bottom: var(--space-4);
+    color: var(--text-soft);
+    line-height: 1.8;
+  }
+  .rte-preview-pane .prose h2 {
+    font-size: var(--fs-xl);
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-3);
+  }
+  .rte-preview-pane .prose h3 {
+    font-size: var(--fs-lg);
+    margin-top: var(--space-5);
+    margin-bottom: var(--space-2);
+  }
+  .rte-preview-pane .prose ul,
+  .rte-preview-pane .prose ol {
+    padding-left: var(--space-5);
+    margin-bottom: var(--space-4);
+  }
+  .rte-preview-pane .prose li {
+    list-style: disc;
+    margin-bottom: var(--space-2);
+    color: var(--text-soft);
+  }
+  .rte-preview-pane .prose ol li {
+    list-style: decimal;
+  }
+  .rte-preview-pane .prose blockquote {
+    border-left: 3px solid var(--gold-500);
+    padding-left: var(--space-4);
+    margin: var(--space-4) 0;
+    font-style: italic;
+    color: var(--text-soft);
+  }
+  .rte-preview-pane .prose a {
+    color: var(--navy-700);
+    text-decoration: underline;
+    text-decoration-color: var(--gold-500);
+  }
+
+  /* ---------- In-editor images + alignment (mirrors public prose) ----------
+     A single base rule sizes/borders ALL images; alignment rules then set
+     float + margin. We use `.align-*` class selectors (specificity 0,1,1)
+     which beat the bare `img` base (0,0,1) cleanly, so no !important needed. */
+  .rte-surface img,
+  .rte-preview-pane .prose img {
+    max-width: 100%;
+    max-height: 70vh;
+    width: auto;
+    height: auto;
+    border-radius: var(--radius-sm);
+    display: block;
+    margin: var(--space-4) 0;
+  }
+
+  /* Resizable image NodeView wrapper. Invisible by default (the <img> carries
+     all visual styling); gains a gold outline + corner handles when selected so
+     the author can drag-resize Word-style. Aspect ratio is preserved because
+     we only ever set width (height follows via height:auto on the img). */
+  .rte-surface .aligned-image-wrap {
+    position: relative;
+    margin: var(--space-4) 0;
+    border: 2px solid transparent;
+    border-radius: var(--radius-sm);
+    transition: border-color var(--transition);
+  }
+  .rte-surface .aligned-image-wrap img {
+    margin: 0;
+    max-height: 70vh;
+    display: block;
+  }
+  /* When the image is floated/centered, the wrapper (not the img) is the layout
+     block in the editor, so the float/center rules apply to it. The img stays
+     block with width from its style attr. Mirrors the public img.align-* rules. */
+  .rte-surface .aligned-image-wrap.align-left {
+    float: left;
+    margin: var(--space-3) var(--space-5) var(--space-3) 0;
+    max-width: 50%;
+  }
+  .rte-surface .aligned-image-wrap.align-right {
+    float: right;
+    margin: var(--space-3) 0 var(--space-3) var(--space-5);
+    max-width: 50%;
+  }
+  .rte-surface .aligned-image-wrap.align-center {
+    float: none;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  /* A floated wrapper must shrink to the image so the float wraps text tightly. */
+  .rte-surface .aligned-image-wrap.align-left,
+  .rte-surface .aligned-image-wrap.align-right {
+    width: fit-content;
+  }
+  .rte-surface .aligned-image-wrap.is-selected {
+    border-color: var(--gold-500);
+    cursor: default;
+  }
+  .rte-surface .resize-handle {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: var(--paper);
+    border: 2px solid var(--gold-500);
+    border-radius: 50%;
+    display: none;
+    z-index: 3;
+  }
+  .rte-surface .aligned-image-wrap.is-selected .resize-handle {
+    display: block;
+  }
+  /* Place the four corners. Top/bottom are offset slightly above/below so the
+     handle sits on the image corner, not inside the selection border. */
+  .rte-surface .resize-handle--tl { top: -7px; left: -7px; cursor: nwse-resize; }
+  .rte-surface .resize-handle--tr { top: -7px; right: -7px; cursor: nesw-resize; }
+  .rte-surface .resize-handle--bl { bottom: -7px; left: -7px; cursor: nesw-resize; }
+  .rte-surface .resize-handle--br { bottom: -7px; right: -7px; cursor: nwse-resize; }
+  .rte-surface img.align-left,
+  .rte-preview-pane .prose img.align-left {
+    float: left;
+    margin: var(--space-3) var(--space-5) var(--space-3) 0;
+    max-width: 50%;
+    max-height: 70vh;
+  }
+  .rte-surface img.align-right,
+  .rte-preview-pane .prose img.align-right {
+    float: right;
+    margin: var(--space-3) 0 var(--space-3) var(--space-5);
+    max-width: 50%;
+    max-height: 70vh;
+  }
+  .rte-surface img.align-center,
+  .rte-preview-pane .prose img.align-center {
+    float: none;
+    /* width:fit-content shrinks the block to the image's intrinsic size so
+       margin:auto has spare width to distribute (auto margins center a block
+       only when it's narrower than its container). */
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* ---------- Side-by-side image rows ----------
+     A div.image-row wraps 2+ images; lay them out in a responsive grid so they
+     sit next to each other and wrap cleanly on narrow columns. Children inherit
+     the base image sizing but shed the per-image vertical margins (the grid's
+     gap handles spacing). */
+  .rte-surface .image-row,
+  .rte-preview-pane .prose .image-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-3);
+    margin: var(--space-4) 0;
+  }
+  .rte-surface .image-row img,
+  .rte-preview-pane .prose .image-row img {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+  }
+
+  /* ---------- Tables ----------
+     Bordered, header-shaded, readable. The same look applies in the editor
+     surface and the preview pane. TipTap adds .selectedCell to highlighted
+     cells; we outline those so the cell-selection affordance is visible. */
+  .rte-surface table,
+  .rte-preview-pane .prose table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--line-strong);
+    margin: var(--space-4) 0;
+    table-layout: auto;
+    overflow: hidden;
+  }
+  .rte-surface th,
+  .rte-surface td,
+  .rte-preview-pane .prose th,
+  .rte-preview-pane .prose td {
+    border: 1px solid var(--line);
+    padding: var(--space-2) var(--space-3);
+    text-align: left;
+    vertical-align: top;
+    color: var(--text-soft);
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+  }
+  .rte-surface th,
+  .rte-preview-pane .prose th {
+    background: var(--cream);
+    font-weight: 600;
+    color: var(--ink-900);
+  }
+  /* Editor-only: selected-cell highlight (TipTap applies .selectedCell). */
+  .rte-surface .selectedCell {
+    position: relative;
+  }
+  .rte-surface .selectedCell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(197, 165, 114, 0.18);
+    pointer-events: none;
+  }
+  /* Keep the caret visible against the header background while editing. */
+  .rte-surface .ProseMirror:focus { outline: none; }
 </style>

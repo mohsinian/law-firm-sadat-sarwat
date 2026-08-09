@@ -69,10 +69,19 @@ export const PUT: APIRoute = async ({ params, request }) => {
   if ('category' in body) patch.category = strOrNull(body.category);
   if ('excerpt' in body) patch.excerpt = strOrNull(body.excerpt);
   if (typeof body.body_md === 'string') patch.body_md = body.body_md;
+  if ('body_html' in body) patch.body_html = strOrNull(body.body_html);
   if ('cover_key' in body) patch.cover_key = strOrNull(body.cover_key);
   if ('author' in body) patch.author = strOrNull(body.author);
   if (body.status === 'draft' || body.status === 'published') patch.status = body.status;
   if (body.featured === 0 || body.featured === 1) patch.featured = body.featured;
+  // Attachment: embedded source doc. Type must be a known kind; an attachment
+  // with no key is normalized to "none" (clears an existing attachment).
+  if ('attachment_key' in body) {
+    patch.attachment_key = strOrNull(body.attachment_key);
+    const t = body.attachment_type;
+    patch.attachment_type =
+      patch.attachment_key && (t === 'pdf' || t === 'docx') ? t : null;
+  }
   if ('published_at' in body) patch.published_at = strOrNull(body.published_at);
 
   // Transitioning to published with no published_at: stamp now.

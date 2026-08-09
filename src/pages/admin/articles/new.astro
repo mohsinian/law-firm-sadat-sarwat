@@ -15,15 +15,18 @@ const initial = {
   category: null,
   excerpt: null,
   body_md: '',
+  body_html: null,
   cover_key: null,
   author: null,
   status: 'draft' as const,
   featured: 0,
+  attachment_key: null,
+  attachment_type: null,
   published_at: null,
 };
 ---
 
-<AdminLayout title="New article" active="articles">
+<AdminLayout title="New article" active="articles" mainClass="admin-main--editor">
   <p class="back-link"><a href="/admin/articles">← Back to articles</a></p>
   <ArticleEditor initial={initial} isNew={true} client:load />
   <EditorStyles />

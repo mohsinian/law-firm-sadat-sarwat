@@ -7,7 +7,8 @@ import Base from '../../layouts/Base.astro';
 import CtaBand from '../../components/CtaBand.astro';
 import { getPublishedArticle, listPublishedArticles } from '../../lib/db';
 import { getDb } from '../../lib/bindings';
-import { renderMarkdown, formatDate } from '../../lib/markdown';
+import { formatDate } from '../../lib/markdown';
+import { renderBody } from '../../lib/render-body';
 
 export const prerender = false;
 
@@ -26,10 +27,15 @@ const sameCategory = (await listPublishedArticles(db))
   .filter((a) => a.slug !== article.slug && a.category === article.category)
   .slice(0, 2);
 
-const bodyHtml = renderMarkdown(article.body_md);
+// Body HTML: prefer the WYSIWYG-emitted body_html, fall back to Markdown.
+const bodyHtml = renderBody(article);
+const attachmentUrl =
+  article.attachment_key && article.attachment_type === 'pdf'
+    ? `/media/${article.attachment_key}`
+    : null;
 ---
 
-<Base title={article.title} description={article.excerpt ?? undefined} image={article.cover_key ?? undefined}>
+<Base title={article.title} description={article.excerpt ?? undefined}>
   <article>
     <!-- Header -->
     <section class="section section--navy article-hero">
@@ -48,8 +54,30 @@ const bodyHtml = renderMarkdown(article.body_md);
     <!-- Body -->
     <section class="section">
       <div class="container container-narrow article-body">
+        {/* Fixed cover — same image on every article, sized to the text column
+            width (matches the original site's placement, not full-bleed). */}
+        <div class="article-cover">
+          <img src="/og-default.jpg" alt="" role="presentation" />
+        </div>
         {article.excerpt && <p class="article-lead">{article.excerpt}</p>}
-        <div class="prose" set:html={bodyHtml} />
+        {attachmentUrl ? (
+          <div class="article-attachment">
+            <p class="article-attachment-caption">Document viewer</p>
+            <object
+              data={attachmentUrl}
+              type="application/pdf"
+              class="article-pdf-viewer"
+              aria-label="Article document"
+            >
+              <p>
+                Your browser cannot display this PDF.
+                <a href={attachmentUrl} download>Download it here</a>.
+              </p>
+            </object>
+          </div>
+        ) : (
+          <div class="prose" set:html={bodyHtml} />
+        )}
       </div>
     </section>
 
@@ -100,9 +128,22 @@ const bodyHtml = renderMarkdown(article.body_md);
     gap: var(--space-2);
   }
 
-  .article-body {
-    max-width: 760px;
+  /* Fixed cover — constrained to the article text column (not full-bleed),
+     matching the original site. Sits at the top of the body, above the lead.
+     Width follows the column; height follows the image's ~7:1 aspect. */
+  .article-cover {
+    margin-bottom: var(--space-6);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
   }
+  .article-cover img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Body column width is governed by the .container-narrow token
+     (--container-narrow, widened from 760 → 900 to cut wasted side space). */
 
   .article-lead {
     font-family: var(--font-display);
@@ -169,6 +210,121 @@ const bodyHtml = renderMarkdown(article.body_md);
     padding: 0.15em 0.4em;
     border-radius: var(--radius-sm);
     font-size: 0.9em;
+  }
+
+  /* In-body images inserted via the WYSIWYG editor.
+     Default (no class) = full-width block; .align-left/right float with text
+     wrapping, .align-center = centered. Mirrors the editor surface styles.
+     A clearfix on .prose makes floated images expand the container so a very
+     tall image can't spill over into the CTA band / footer below. */
+  .prose::after {
+    content: "";
+    display: block;
+    clear: both;
+  }
+  .prose :global(img) {
+    max-width: 100%;
+    max-height: 70vh;
+    width: auto;
+    height: auto;
+    border-radius: var(--radius-sm);
+  }
+  .prose :global(img:not([class])) {
+    display: block;
+    margin: var(--space-5) auto;
+  }
+  .prose :global(img.align-left) {
+    float: left;
+    margin: var(--space-3) var(--space-5) var(--space-3) 0;
+    max-width: 50%;
+    max-height: 70vh;
+  }
+  .prose :global(img.align-right) {
+    float: right;
+    margin: var(--space-3) 0 var(--space-3) var(--space-5);
+    max-width: 50%;
+    max-height: 70vh;
+  }
+  .prose :global(img.align-center) {
+    display: block;
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .prose :global(figure) {
+    margin: var(--space-5) 0;
+  }
+
+  .prose :global(figcaption) {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: var(--space-2);
+  }
+
+  /* Side-by-side image rows authored in the editor (div.image-row). Mirrors the
+     editor/preview grid so what authors see is what readers get. */
+  .prose :global(.image-row) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-3);
+    margin: var(--space-5) 0;
+  }
+  .prose :global(.image-row img) {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+  }
+
+  /* Tables authored in the editor or imported from Word. Bordered + shaded
+     header, same look as the editor surface. */
+  .prose :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--line-strong);
+    margin: var(--space-5) 0;
+    display: block;
+    overflow-x: auto;
+  }
+  .prose :global(th),
+  .prose :global(td) {
+    border: 1px solid var(--line);
+    padding: var(--space-2) var(--space-3);
+    text-align: left;
+    vertical-align: top;
+    color: var(--text-soft);
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+  }
+  .prose :global(th) {
+    background: var(--cream);
+    font-weight: 600;
+    color: var(--ink-900);
+  }
+
+  /* Embedded PDF document */
+  .article-attachment-caption {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: var(--space-3);
+  }
+  .article-pdf-viewer {
+    width: 100%;
+    height: 80vh;
+    min-height: 600px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .article-pdf-viewer + p a,
+  .article-attachment a {
+    color: var(--navy-700);
+    text-decoration: underline;
   }
 
   /* Related */
